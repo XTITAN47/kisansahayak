@@ -1,0 +1,22 @@
+import { configureStore } from "@reduxjs/toolkit"
+import authReducer from "./slices/authSlice"
+import productReducer from "./slices/productSlice"
+import categoryReducer from "./slices/categorySlice"
+import farmerReducer from "./slices/farmerSlice"
+import userReducer from "./slices/userSlice"
+import aiReducer from "./slices/aiSlice"
+import languageReducer from "./slices/languageSlice"
+import saleReducer from "./slices/saleSlice"
+
+export const store = configureStore({
+  reducer: {
+    auth: authReducer,
+    products: productReducer,
+    categories: categoryReducer,
+    farmers: farmerReducer,
+    users: userReducer,
+    ai: aiReducer,
+    language: languageReducer,
+    sales: saleReducer,
+  },
+})
