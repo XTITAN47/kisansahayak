@@ -141,8 +141,8 @@ const RevenuePage = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Revenue Dashboard</h1>
-          <p className="text-gray-600">Track your sales and revenue performance</p>
+          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">Revenue Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-300">Track your sales and revenue performance</p>
         </div>
         <div className="flex flex-col md:flex-row gap-3 mt-4 md:mt-0">
           {/* Show update button if pie chart shows only "Other" */}
@@ -150,7 +150,7 @@ const RevenuePage = () => {
             <button
               onClick={handleUpdateCategories}
               disabled={updating}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              className="px-6 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed font-medium shadow-md transition-all"
             >
               {updating ? 'Updating...' : 'Fix Categories'}
             </button>
@@ -158,7 +158,7 @@ const RevenuePage = () => {
           <select 
             value={period} 
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 border-2 border-green-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 cursor-pointer"
+            className="px-4 py-2 border-2 border-green-500 dark:border-green-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 cursor-pointer font-medium"
           >
             <option value="week">Last Week</option>
             <option value="month">Last Month</option>
@@ -176,30 +176,30 @@ const RevenuePage = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="glass p-6 rounded-xl border-l-4 border-green-500">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-green-500 dark:border-green-400 shadow-lg">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700">Total Revenue</h3>
-            <FaMoneyBillWave className="text-green-500 text-2xl" />
+            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Total Revenue</h3>
+            <FaMoneyBillWave className="text-green-500 dark:text-green-400 text-3xl" />
           </div>
-          <p className="text-3xl font-bold text-gray-900">
+          <p className="text-4xl font-bold text-green-600 dark:text-green-400">
             ₹{overallStats.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </p>
         </div>
 
-        <div className="glass p-6 rounded-xl border-l-4 border-blue-500">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-blue-500 dark:border-blue-400 shadow-lg">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700">Total Sales</h3>
-            <FaShoppingCart className="text-blue-500 text-2xl" />
+            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Total Sales</h3>
+            <FaShoppingCart className="text-blue-500 dark:text-blue-400 text-3xl" />
           </div>
-          <p className="text-3xl font-bold text-gray-900">{overallStats.totalSales}</p>
+          <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{overallStats.totalSales}</p>
         </div>
 
-        <div className="glass p-6 rounded-xl border-l-4 border-orange-500">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-orange-500 dark:border-orange-400 shadow-lg">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700">Average Sale</h3>
-            <FaChartLine className="text-orange-500 text-2xl" />
+            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Average Sale</h3>
+            <FaChartLine className="text-orange-500 dark:text-orange-400 text-3xl" />
           </div>
-          <p className="text-3xl font-bold text-gray-900">
+          <p className="text-4xl font-bold text-orange-600 dark:text-orange-400">
             ₹{overallStats.avgSaleValue.toFixed(2)}
           </p>
         </div>
@@ -209,8 +209,8 @@ const RevenuePage = () => {
       {formatChartData().length > 0 && (
         <>
           {/* Revenue Trend Line Chart */}
-          <div className="bg-white p-6 rounded-xl mb-8 shadow-md border border-gray-200">
-            <h2 className="text-xl font-bold mb-6 text-gray-800 uppercase tracking-wide">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl mb-8 shadow-lg border border-gray-200 dark:border-gray-700">
+            <h2 className="text-xl font-bold mb-6 text-gray-800 dark:text-white uppercase tracking-wide">
               Revenue Trend
             </h2>
             <ResponsiveContainer width="100%" height={400}>
@@ -294,9 +294,9 @@ const RevenuePage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
             {/* Top Products Bar Chart */}
             {formatTopProductsData().length > 0 && (
-              <div className="glass p-6 rounded-xl">
-                <h2 className="text-xl font-semibold mb-4 flex items-center">
-                  <FaShoppingCart className="mr-2 text-blue-600" />
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                <h2 className="text-xl font-semibold mb-4 flex items-center text-gray-900 dark:text-white">
+                  <FaShoppingCart className="mr-2 text-blue-600 dark:text-blue-400" />
                   Top Selling Products
                 </h2>
                 <ResponsiveContainer width="100%" height={300}>
@@ -325,9 +325,9 @@ const RevenuePage = () => {
 
             {/* Revenue Distribution by Category Pie Chart */}
             {formatPieChartData().length > 0 && (
-              <div className="glass p-6 rounded-xl">
-                <h2 className="text-xl font-semibold mb-4 flex items-center">
-                  <FaChartPie className="mr-2 text-purple-600" />
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                <h2 className="text-xl font-semibold mb-4 flex items-center text-gray-900 dark:text-white">
+                  <FaChartPie className="mr-2 text-purple-600 dark:text-purple-400" />
                   Revenue by Category
                 </h2>
                 <ResponsiveContainer width="100%" height={300}>
@@ -357,8 +357,8 @@ const RevenuePage = () => {
                   </PieChart>
                 </ResponsiveContainer>
                 {/* Category Stats Table */}
-                <div className="mt-4 border-t pt-4">
-                  <h3 className="text-sm font-semibold mb-2 text-gray-700">Category Breakdown:</h3>
+                <div className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+                  <h3 className="text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Category Breakdown:</h3>
                   <div className="space-y-2">
                     {revenueStats?.categoryRevenue?.map((cat, index) => (
                       <div key={index} className="flex justify-between items-center text-sm">
@@ -367,9 +367,9 @@ const RevenuePage = () => {
                             className="w-3 h-3 rounded-full mr-2" 
                             style={{ backgroundColor: COLORS[index % COLORS.length] }}
                           ></span>
-                          <span className="font-medium">{cat._id || 'Uncategorized'}</span>
+                          <span className="font-medium text-gray-900 dark:text-gray-100">{cat._id || 'Uncategorized'}</span>
                         </div>
-                        <span className="text-green-600 font-semibold">
+                        <span className="text-green-600 dark:text-green-400 font-bold">
                           ₹{cat.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                         </span>
                       </div>
@@ -381,8 +381,8 @@ const RevenuePage = () => {
           </div>
 
           {/* Sales Count Line Chart */}
-          <div className="bg-white p-6 rounded-xl mb-8 shadow-md border border-gray-200">
-            <h2 className="text-xl font-bold mb-6 text-gray-800 uppercase tracking-wide">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl mb-8 shadow-lg border border-gray-200 dark:border-gray-700">
+            <h2 className="text-xl font-bold mb-6 text-gray-800 dark:text-white uppercase tracking-wide">
               Number of Sales
             </h2>
             <ResponsiveContainer width="100%" height={400}>
@@ -464,36 +464,36 @@ const RevenuePage = () => {
       )}
 
       {/* Recent Sales Table */}
-      <div className="glass p-6 rounded-xl">
-        <h2 className="text-xl font-semibold mb-4">Recent Sales</h2>
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+        <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Recent Sales</h2>
         {sales && sales.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">No sales recorded yet</p>
+            <p className="text-gray-500 dark:text-gray-400">No sales recorded yet</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4">Date</th>
-                  <th className="text-left py-3 px-4">Product</th>
-                  <th className="text-center py-3 px-4">Quantity</th>
-                  <th className="text-center py-3 px-4">Price/Unit</th>
-                  <th className="text-right py-3 px-4">Revenue</th>
+                <tr className="border-b-2 border-gray-300 dark:border-gray-600">
+                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Date</th>
+                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Product</th>
+                  <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Quantity</th>
+                  <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Price/Unit</th>
+                  <th className="text-right py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {sales && sales.map((sale) => (
-                  <tr key={sale._id} className="border-b border-gray-200 hover:bg-gray-50">
-                    <td className="py-3 px-4">
+                  <tr key={sale._id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
                       {new Date(sale.saleDate).toLocaleDateString('en-IN')}
                     </td>
-                    <td className="py-3 px-4">{sale.productName}</td>
-                    <td className="text-center py-3 px-4">
+                    <td className="py-3 px-4 text-gray-900 dark:text-gray-100 font-medium">{sale.productName}</td>
+                    <td className="text-center py-3 px-4 text-gray-900 dark:text-white font-semibold">
                       {sale.quantitySold} {sale.unit}
                     </td>
-                    <td className="text-center py-3 px-4">₹{sale.pricePerUnit}</td>
-                    <td className="text-right py-3 px-4 text-green-600 font-semibold">
+                    <td className="text-center py-3 px-4 text-gray-900 dark:text-white font-semibold">₹{sale.pricePerUnit}</td>
+                    <td className="text-right py-3 px-4 text-green-600 dark:text-green-400 font-bold text-lg">
                       ₹{sale.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                     </td>
                   </tr>

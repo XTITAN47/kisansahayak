@@ -118,20 +118,20 @@ const EditProductPage = () => {
       <div className="mb-6">
         <Link
           to="/farmer/products"
-          className="flex items-center text-green-600 hover:text-green-700"
+          className="flex items-center text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium transition-colors"
         >
           <FaArrowLeft className="mr-2" />
           Back to Products
         </Link>
       </div>
 
-      <div className="bg-white rounded-lg shadow-md p-6 max-w-3xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Edit Product</h1>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-6 max-w-3xl mx-auto">
+        <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Edit Product</h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Product Name */}
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="name" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               Product Name*
             </label>
             <input
@@ -140,19 +140,19 @@ const EditProductPage = () => {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                errors.name ? "border-red-500" : "border-gray-300"
+              className={`w-full px-4 py-2 border-2 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors ${
+                errors.name ? "border-red-500 dark:border-red-400" : "border-gray-300 dark:border-gray-600"
               }`}
               placeholder="e.g., Fresh Organic Tomatoes"
             />
             {errors.name && (
-              <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+              <p className="text-red-500 dark:text-red-400 text-sm mt-1 font-medium">{errors.name}</p>
             )}
           </div>
 
           {/* Category */}
           <div>
-            <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="category" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               Category*
             </label>
             <CategorySelector
@@ -165,14 +165,14 @@ const EditProductPage = () => {
               required
             />
             {errors.category && (
-              <p className="text-red-500 text-sm mt-1">{errors.category}</p>
+              <p className="text-red-500 dark:text-red-400 text-sm mt-1 font-medium">{errors.category}</p>
             )}
           </div>
 
           {/* Price and Unit */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="price" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Price (₹)*
               </label>
               <input
@@ -183,18 +183,18 @@ const EditProductPage = () => {
                 onChange={handleChange}
                 step="0.01"
                 min="0"
-                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                  errors.price ? "border-red-500" : "border-gray-300"
+                className={`w-full px-4 py-2 border-2 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors ${
+                  errors.price ? "border-red-500 dark:border-red-400" : "border-gray-300 dark:border-gray-600"
                 }`}
                 placeholder="0.00"
               />
               {errors.price && (
-                <p className="text-red-500 text-sm mt-1">{errors.price}</p>
+                <p className="text-red-500 dark:text-red-400 text-sm mt-1 font-medium">{errors.price}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="unit" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="unit" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Unit*
               </label>
               <select
@@ -202,8 +202,8 @@ const EditProductPage = () => {
                 name="unit"
                 value={formData.unit}
                 onChange={handleChange}
-                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                  errors.unit ? "border-red-500" : "border-gray-300"
+                className={`w-full px-4 py-2 border-2 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors ${
+                  errors.unit ? "border-red-500 dark:border-red-400" : "border-gray-300 dark:border-gray-600"
                 }`}
               >
                 <option value="kg">Kilogram (kg)</option>
@@ -213,14 +213,14 @@ const EditProductPage = () => {
                 <option value="dozen">Dozen</option>
               </select>
               {errors.unit && (
-                <p className="text-red-500 text-sm mt-1">{errors.unit}</p>
+                <p className="text-red-500 dark:text-red-400 text-sm mt-1 font-medium">{errors.unit}</p>
               )}
             </div>
           </div>
 
           {/* Quantity Available */}
           <div>
-            <label htmlFor="quantityAvailable" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="quantityAvailable" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               Quantity Available*
             </label>
             <input
@@ -230,20 +230,20 @@ const EditProductPage = () => {
               value={formData.quantityAvailable}
               onChange={handleChange}
               min="0"
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 ${
-                errors.quantityAvailable ? "border-red-500" : "border-gray-300"
+              className={`w-full px-4 py-2 border-2 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors ${
+                errors.quantityAvailable ? "border-red-500 dark:border-red-400" : "border-gray-300 dark:border-gray-600"
               }`}
               placeholder="0"
             />
             {errors.quantityAvailable && (
-              <p className="text-red-500 text-sm mt-1">{errors.quantityAvailable}</p>
+              <p className="text-red-500 dark:text-red-400 text-sm mt-1 font-medium">{errors.quantityAvailable}</p>
             )}
           </div>
 
           {/* Dates */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="harvestDate" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="harvestDate" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Harvest Date
               </label>
               <input
@@ -252,12 +252,12 @@ const EditProductPage = () => {
                 name="harvestDate"
                 value={formData.harvestDate}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-4 py-2 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors"
               />
             </div>
 
             <div>
-              <label htmlFor="availableUntil" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="availableUntil" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Available Until
               </label>
               <input
@@ -266,7 +266,7 @@ const EditProductPage = () => {
                 name="availableUntil"
                 value={formData.availableUntil}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-4 py-2 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors"
               />
             </div>
           </div>
@@ -275,14 +275,14 @@ const EditProductPage = () => {
           <div className="flex justify-end space-x-4">
             <Link
               to="/farmer/products"
-              className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+              className="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg font-semibold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? "Updating..." : "Update Product"}
             </button>

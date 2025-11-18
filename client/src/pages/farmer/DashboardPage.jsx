@@ -36,12 +36,12 @@ const DashboardPage = () => {
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Farmer Dashboard</h1>
-          <p className="text-gray-600">Welcome back, {user?.name}!</p>
+          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">Farmer Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-300">Welcome back, {user?.name}!</p>
         </div>
         <Link
           to="/farmer/products/add"
-          className="mt-4 md:mt-0 btn btn-primary flex items-center space-x-2"
+          className="mt-4 md:mt-0 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2"
         >
           <FaPlus />
           <span>Add New Product</span>
@@ -50,60 +50,60 @@ const DashboardPage = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="glass p-6 rounded-xl">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">Products</h3>
-            <FaBox className="text-green-500 text-xl" />
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Products</h3>
+            <FaBox className="text-green-500 dark:text-green-400 text-2xl" />
           </div>
-          <p className="text-3xl font-bold">{farmerProducts.length}</p>
+          <p className="text-4xl font-bold text-gray-900 dark:text-white">{farmerProducts.length}</p>
           <Link
             to="/farmer/products"
-            className="text-green-500 hover:text-green-700 text-sm mt-2 inline-block"
+            className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 text-sm mt-2 inline-block font-medium"
           >
-            Manage Products
+            Manage Products →
           </Link>
         </div>
 
-        <div className="glass p-6 rounded-xl">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">Revenue (This Month)</h3>
-            <FaChartLine className="text-blue-500 text-xl" />
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue (This Month)</h3>
+            <FaChartLine className="text-blue-500 dark:text-blue-400 text-2xl" />
           </div>
-          <p className="text-3xl font-bold text-green-600">
+          <p className="text-4xl font-bold text-green-600 dark:text-green-400">
             ₹{revenueStats?.overallStats?.totalRevenue?.toLocaleString('en-IN', { maximumFractionDigits: 2 }) || '0'}
           </p>
           <Link
             to="/farmer/revenue"
-            className="text-green-500 hover:text-green-700 text-sm mt-2 inline-block"
+            className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 text-sm mt-2 inline-block font-medium"
           >
-            View Dashboard
+            View Dashboard →
           </Link>
         </div>
 
-        <div className="glass p-6 rounded-xl">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">AI Assistant</h3>
-            <FaRobot className="text-purple-500 text-xl" />
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">AI Assistant</h3>
+            <FaRobot className="text-purple-500 dark:text-purple-400 text-2xl" />
           </div>
-          <p className="text-gray-600 text-sm mt-2">Get farming advice and support</p>
+          <p className="text-gray-600 dark:text-gray-300 text-sm mt-2">Get farming advice and support</p>
           <Link
             to="/farmer/ai-assistant"
-            className="text-green-500 hover:text-green-700 text-sm mt-2 inline-block"
+            className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 text-sm mt-2 inline-block font-medium"
           >
-            Ask AI
+            Ask AI →
           </Link>
         </div>
       </div>
 
       {/* Product Stats */}
-      <div className="glass p-6 rounded-xl">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Product Statistics</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Product Statistics</h2>
           <Link
             to="/farmer/products"
-            className="text-green-500 hover:text-green-700"
+            className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium"
           >
-            Manage Inventory
+            Manage Inventory →
           </Link>
         </div>
 
@@ -111,36 +111,36 @@ const DashboardPage = () => {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3">Product</th>
-                  <th className="text-center py-3">Category</th>
-                  <th className="text-center py-3">Price</th>
-                  <th className="text-center py-3">Stock</th>
-                  <th className="text-right py-3">Actions</th>
+                <tr className="border-b border-gray-200 dark:border-gray-700">
+                  <th className="text-left py-3 text-gray-700 dark:text-gray-300 font-semibold">Product</th>
+                  <th className="text-center py-3 text-gray-700 dark:text-gray-300 font-semibold">Category</th>
+                  <th className="text-center py-3 text-gray-700 dark:text-gray-300 font-semibold">Price</th>
+                  <th className="text-center py-3 text-gray-700 dark:text-gray-300 font-semibold">Stock</th>
+                  <th className="text-right py-3 text-gray-700 dark:text-gray-300 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {farmerProducts.slice(0, 5).map((product) => (
-                  <tr key={product._id} className="border-b border-gray-200">
+                  <tr key={product._id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                     <td className="py-3">
                       <Link
                         to={`/farmer/products/edit/${product._id}`}
-                        className="text-green-500 hover:text-green-700"
+                        className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium"
                       >
                         {product.name}
                       </Link>
                     </td>
-                    <td className="text-center py-3">
+                    <td className="text-center py-3 text-gray-700 dark:text-gray-300">
                       {getCategoryName(product.category?._id || product.category) || "-"}
                     </td>
-                    <td className="text-center py-3">
+                    <td className="text-center py-3 text-gray-900 dark:text-white font-semibold">
                       ₨{product.price.toFixed(2)}
                     </td>
-                    <td className="text-center py-3">{product.quantityAvailable}</td>
+                    <td className="text-center py-3 text-gray-900 dark:text-white font-semibold">{product.quantityAvailable}</td>
                     <td className="text-right py-3">
                       <Link
                         to={`/farmer/products/edit/${product._id}`}
-                        className="text-blue-500 hover:text-blue-700 mr-3"
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium mr-3"
                       >
                         Edit
                       </Link>
@@ -152,10 +152,10 @@ const DashboardPage = () => {
           </div>
         ) : (
           <div className="text-center py-8">
-            <p className="text-gray-500 mb-4">No products yet</p>
+            <p className="text-gray-500 dark:text-gray-400 mb-4">No products yet</p>
             <Link
               to="/farmer/products/add"
-              className="btn btn-sm btn-outline mt-4"
+              className="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium inline-block mt-4 transition-colors"
             >
               Add Your First Product
             </Link>
