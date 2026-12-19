@@ -77,6 +77,13 @@ exports.login = async (req, res) => {
   try {
     const { emailOrPhone, password } = req.body;
 
+    if (!emailOrPhone || !password || typeof emailOrPhone !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide email/phone and password",
+      });
+    }
+
     // Check if login is using email or phone
     const query = emailOrPhone.includes('@')
       ? { email: emailOrPhone }
@@ -135,6 +142,7 @@ exports.getMe = async (req, res) => {
         role: user.role,
         phone: user.phone,
         address: user.address,
+        preferredLanguage: user.preferredLanguage,
       },
     });
   } catch (error) {

@@ -2,6 +2,7 @@ const Product = require("../models/ProductModel");
 const User = require("../models/UserModel");
 const { cloudinary } = require("../utils/cloudinary");
 const mongoose = require("mongoose");
+const escapeRegex = require("../utils/escapeRegex");
 
 // @desc    Create a product
 // @route   POST /api/products
@@ -38,7 +39,7 @@ exports.getAllProducts = async (req, res) => {
 
     // Search filter by name
     if (req.query.search) {
-      const searchRegex = new RegExp(req.query.search, "i");
+      const searchRegex = new RegExp(escapeRegex(req.query.search), "i");
       query.$or = [{ name: searchRegex }];
     }
 

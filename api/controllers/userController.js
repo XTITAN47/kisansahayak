@@ -1,5 +1,9 @@
+const mongoose = require("mongoose");
 const User = require("../models/UserModel");
 const FarmerProfile = require("../models/FarmerProfileModel");
+const Product = require("../models/ProductModel");
+const Sale = require("../models/SaleModel");
+const escapeRegex = require("../utils/escapeRegex");
 
 // @desc    Get all farmers
 // @route   GET /api/users/farmers
@@ -14,10 +18,10 @@ exports.getAllFarmers = async (req, res) => {
     // Add search filter if provided
     if (search) {
       userFilter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { 'address.city': { $regex: search, $options: 'i' } },
-        { 'address.state': { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegex(search), $options: 'i' } },
+        { email: { $regex: escapeRegex(search), $options: 'i' } },
+        { 'address.city': { $regex: escapeRegex(search), $options: 'i' } },
+        { 'address.state': { $regex: escapeRegex(search), $options: 'i' } }
       ];
     }
 
@@ -90,6 +94,10 @@ exports.getAllFarmers = async (req, res) => {
 // @access  Public
 exports.getFarmerProfile = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid farmer ID" });
+    }
+
     const farmer = await User.findOne({
       _id: req.params.id,
       role: "farmer",
@@ -218,6 +226,7 @@ exports.updateUserProfile = async (req, res) => {
           role: updatedUser.role,
           phone: updatedUser.phone,
           address: updatedUser.address,
+          preferredLanguage: updatedUser.preferredLanguage,
         },
       });
     } else {
@@ -256,6 +265,16 @@ exports.getAllUsers = async (req, res) => {
 // @access  Private (Admin only)
 exports.deleteUser = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID" });
+    }
+
+    if (req.params.id === req.user._id.toString()) {
+      return res
+        .status(400)
+        .json({ success: false, message: "You cannot delete your own account" });
+    }
+
     const user = await User.findById(req.params.id);
 
     if (!user) {
@@ -264,7 +283,13 @@ exports.deleteUser = async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    await user.remove();
+    // Remove the user's dependent data so no orphaned records remain
+    await Promise.all([
+      Product.deleteMany({ farmer: user._id }),
+      Sale.deleteMany({ farmer: user._id }),
+      FarmerProfile.deleteMany({ user: user._id }),
+    ]);
+    await User.findByIdAndDelete(user._id);
 
     res.json({
       success: true,

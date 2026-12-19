@@ -7,6 +7,10 @@
 
 const { OpenAI } = require('openai');
 const Product = require('../models/ProductModel');
+const escapeRegex = require('../utils/escapeRegex');
+
+// Gemini model (override with GEMINI_MODEL in .env if Google retires this one)
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 // Initialize OpenAI client with Gemini API
 const client = new OpenAI({
@@ -186,7 +190,7 @@ async function updateStock(userId, itemName, newQuantity, language = 'en') {
         // Find product by name (case insensitive)
         const product = await Product.findOne({
             farmer: userId,
-            name: new RegExp(`^${itemName}$`, 'i'),
+            name: new RegExp(`^${escapeRegex(String(itemName).trim())}$`, 'i'),
             isActive: true
         });
         
@@ -430,7 +434,7 @@ const handleAssistantQuery = async (req, res) => {
             
             // Call Gemini API
             const response = await client.chat.completions.create({
-                model: 'gemini-2.0-flash',
+                model: GEMINI_MODEL,
                 messages: messages,
                 response_format: { type: "json_object" },
                 temperature: 0.7,
