@@ -24,6 +24,8 @@ const LoginPage = () => {
         navigate("/admin/dashboard");
       } else if (user?.role === "farmer") {
         navigate("/farmer/dashboard");
+      } else if (user?.role === "buyer") {
+        navigate("/marketplace");
       } else {
         navigate("/");
       }

@@ -65,6 +65,12 @@ const Navbar = () => {
             >
               {t('navbar.about')}
             </Link>
+            <Link
+              to="/marketplace"
+              className="text-gray-700 dark:text-gray-300 hover:text-green-500 dark:hover:text-green-400 transition-colors"
+            >
+              {t('navbar.marketplace')}
+            </Link>
 
             {isAuthenticated ? (
               <div className="relative">
@@ -107,6 +113,16 @@ const Navbar = () => {
                           {t('navbar.aiAssistant')}
                         </Link>
                       </>
+                    )}
+
+                    {user?.role === "buyer" && (
+                      <Link
+                        to="/buyer/purchases"
+                        className="block px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-green-50 dark:hover:bg-gray-700 hover:text-green-500 dark:hover:text-green-400 transition-colors"
+                        onClick={() => setIsProfileOpen(false)}
+                      >
+                        {t('navbar.myPurchases')}
+                      </Link>
                     )}
 
                     {user?.role !== "admin" && (
@@ -196,6 +212,13 @@ const Navbar = () => {
               >
                 {t('navbar.about')}
               </Link>
+              <Link
+                to="/marketplace"
+                className="text-gray-700 dark:text-gray-300 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2"
+                onClick={toggleMenu}
+              >
+                {t('navbar.marketplace')}
+              </Link>
 
               {isAuthenticated ? (
                 <>
@@ -226,6 +249,16 @@ const Navbar = () => {
                         {t('navbar.aiAssistant')}
                       </Link>
                     </>
+                  )}
+
+                  {user?.role === "buyer" && (
+                    <Link
+                      to="/buyer/purchases"
+                      className="text-gray-700 dark:text-gray-300 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2"
+                      onClick={toggleMenu}
+                    >
+                      {t('navbar.myPurchases')}
+                    </Link>
                   )}
 
                   <Link

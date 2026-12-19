@@ -11,7 +11,9 @@
     "messages": "Messages",
     "logout": "Logout",
     "login": "Login",
-    "register": "Register"
+    "register": "Register",
+    "marketplace": "Marketplace",
+    "myPurchases": "My Purchases"
   },
   "homePage": {
     "badge": "Krishi Sahayak - Empowering Farmers",

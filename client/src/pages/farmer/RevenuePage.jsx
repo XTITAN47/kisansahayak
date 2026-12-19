@@ -477,6 +477,7 @@ const RevenuePage = () => {
                 <tr className="border-b-2 border-gray-300 dark:border-gray-600">
                   <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Date</th>
                   <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Product</th>
+                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Buyer</th>
                   <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Quantity</th>
                   <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Price/Unit</th>
                   <th className="text-right py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Revenue</th>
@@ -489,6 +490,7 @@ const RevenuePage = () => {
                       {new Date(sale.saleDate).toLocaleDateString('en-IN')}
                     </td>
                     <td className="py-3 px-4 text-gray-900 dark:text-gray-100 font-medium">{sale.productName}</td>
+                    <td className="py-3 px-4 text-gray-600 dark:text-gray-300">{sale.buyerName || "Direct sale"}</td>
                     <td className="text-center py-3 px-4 text-gray-900 dark:text-white font-semibold">
                       {sale.quantitySold} {sale.unit}
                     </td>

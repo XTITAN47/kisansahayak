@@ -11,7 +11,9 @@
     "messages": "संदेश",
     "logout": "लॉग आउट",
     "login": "लॉगिन",
-    "register": "पंजीकरण करें"
+    "register": "पंजीकरण करें",
+    "marketplace": "बाज़ार",
+    "myPurchases": "मेरी खरीदारी"
   },
   "homePage": {
     "badge": "कृषि सहायक - किसानों को सशक्त बनाना",

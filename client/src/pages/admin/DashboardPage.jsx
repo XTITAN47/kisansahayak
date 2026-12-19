@@ -24,7 +24,7 @@ const DashboardPage = () => {
   const userCounts = {
     total: users.length,
     farmers: users.filter((u) => u.role === "farmer").length,
-    consumers: users.filter((u) => u.role === "consumer").length,
+    buyers: users.filter((u) => u.role === "buyer").length,
     admins: users.filter((u) => u.role === "admin").length,
   };
 
@@ -85,8 +85,8 @@ const DashboardPage = () => {
                 <FaUserCheck className="text-blue-500" />
               </div>
               <div>
-                <p className="text-gray-500">Consumers</p>
-                <p className="text-2xl font-bold">{userCounts.consumers}</p>
+                <p className="text-gray-500">Buyers</p>
+                <p className="text-2xl font-bold">{userCounts.buyers}</p>
               </div>
             </div>
           </div>

@@ -46,6 +46,8 @@ const RegisterPage = () => {
         navigate("/admin/dashboard");
       } else if (user?.role === "farmer") {
         navigate("/farmer/dashboard");
+      } else if (user?.role === "buyer") {
+        navigate("/marketplace");
       } else {
         navigate("/");
       }
@@ -161,6 +163,33 @@ const RegisterPage = () => {
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm">
+            <div className="mb-4">
+              <span className="block text-sm font-medium text-gray-700 mb-1">
+                {"I want to"}
+              </span>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                {[
+                  { value: "farmer", label: "Sell as a Farmer" },
+                  { value: "buyer", label: "Buy as a Buyer" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={formData.role === option.value}
+                    onClick={() => setFormData({ ...formData, role: option.value })}
+                    className={`py-2 px-3 rounded-lg border text-sm font-semibold transition-colors ${
+                      formData.role === option.value
+                        ? "bg-green-600 border-green-600 text-white"
+                        : "bg-white border-gray-300 text-gray-700 hover:border-green-500"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="mb-4">
               <label
                 htmlFor="name"

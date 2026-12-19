@@ -7,6 +7,7 @@ import Layout from "./components/Layout";
 import PrivateRoute from "./components/PrivateRoute";
 import AdminRoute from "./components/AdminRoute";
 import FarmerRoute from "./components/FarmerRoute";
+import BuyerRoute from "./components/BuyerRoute";
 import ScrollToTop from "./components/ScrollToTop";
 import LanguageSelectionPopup from "./components/LanguageSelectionPopup";
 
@@ -16,6 +17,10 @@ import AboutPage from "./pages/AboutPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import MarketplacePage from "./pages/MarketplacePage";
+
+// Buyer Pages
+import BuyerPurchasesPage from "./pages/buyer/PurchasesPage";
 
 // Protected Pages
 import ProfilePage from "./pages/ProfilePage";
@@ -57,6 +62,12 @@ function App() {
           <Route path="about" element={<AboutPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="marketplace" element={<MarketplacePage />} />
+
+          {/* Buyer Routes */}
+          <Route element={<BuyerRoute />}>
+            <Route path="buyer/purchases" element={<BuyerPurchasesPage />} />
+          </Route>
 
           {/* Protected Routes */}
           <Route element={<PrivateRoute />}>

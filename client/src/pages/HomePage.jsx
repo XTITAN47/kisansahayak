@@ -56,6 +56,21 @@ const HomePage = () => {
                     {t('homePage.aiAssistant')}
                   </Link>
                 </>
+              ) : isAuthenticated && user?.role === "buyer" ? (
+                <>
+                  <Link
+                    to="/marketplace"
+                    className="bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-3 text-lg rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:from-green-600 hover:to-green-700"
+                  >
+                    {t('navbar.marketplace')}
+                  </Link>
+                  <Link
+                    to="/buyer/purchases"
+                    className="border-2 border-green-500 dark:border-green-400 text-green-600 dark:text-green-400 px-8 py-3 text-lg rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:bg-green-50 dark:hover:bg-gray-800"
+                  >
+                    {t('navbar.myPurchases')}
+                  </Link>
+                </>
               ) : (
                 <>
                   <Link
