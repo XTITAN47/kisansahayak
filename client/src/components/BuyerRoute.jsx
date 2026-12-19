@@ -1,15 +1,5 @@
-import { Navigate, Outlet } from "react-router-dom"
-import { useSelector } from "react-redux"
-import Loader from "./Loader"
+import RequireAuth from "./RequireAuth";
 
-const BuyerRoute = () => {
-  const { isAuthenticated, loading, user } = useSelector((state) => state.auth)
+const BuyerRoute = () => <RequireAuth roles={["buyer"]} />;
 
-  if (loading) {
-    return <Loader />
-  }
-
-  return isAuthenticated && user?.role === "buyer" ? <Outlet /> : <Navigate to="/login" />
-}
-
-export default BuyerRoute
+export default BuyerRoute;

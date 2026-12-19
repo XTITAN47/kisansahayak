@@ -1,73 +1,93 @@
 import { Link } from "react-router-dom";
-import { FaLeaf, FaEnvelope, FaPhone, FaMapMarkerAlt } from "react-icons/fa";
+import { useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import { FaLeaf, FaGithub } from "react-icons/fa";
 
-const Footer = () => {
-  const currentYear = new Date().getFullYear();
+const year = new Date().getFullYear();
 
-  // Map link text to their correct paths
-  const linkMap = {
-    Home: "/",
-    Products: "/products",
-    Farmers: "/farmers",
-    "About Us": "/about",
-  };
+/** Full footer on public pages, a slim one inside the app. */
+const Footer = ({ slim = false }) => {
+  const { t } = useTranslation();
+  const { isAuthenticated } = useSelector((state) => state.auth);
+
+  if (slim) {
+    return (
+      <footer className="border-t border-gray-200 py-6 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-500">
+        © {year} Krishi Sahayak · Made for Indian farmers
+      </footer>
+    );
+  }
+
+  const columns = [
+    {
+      title: "Explore",
+      links: [
+        { to: "/", label: t("navbar.home", "Home") },
+        { to: "/marketplace", label: t("navbar.marketplace", "Marketplace") },
+        { to: "/about", label: t("navbar.about", "About") },
+      ],
+    },
+    {
+      title: "Get started",
+      links: isAuthenticated
+        ? [{ to: "/profile", label: t("navbar.profile", "Profile") }]
+        : [
+            { to: "/register?role=farmer", label: "Sell as a farmer" },
+            { to: "/register?role=buyer", label: "Buy fresh produce" },
+            { to: "/login", label: t("navbar.login", "Login") },
+          ],
+    },
+  ];
 
   return (
-    <footer className="bg-gray-900 dark:bg-gray-950 text-white pt-12 pb-6 border-t border-gray-800 dark:border-gray-900 transition-colors duration-200">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <FaLeaf className="text-green-400 dark:text-green-500 text-2xl" />
-              <h3 className="text-xl font-bold">Kisaan</h3>
-            </div>
-            <p className="text-gray-400 dark:text-gray-500 mb-4">
-              Connecting local farmers with consumers for fresh, sustainable
-              produce.
-            </p>
-          </div>
+    <footer className="mt-auto border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
+        <div className="md:col-span-2">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-green-400 to-green-600 text-white">
+              <FaLeaf />
+            </span>
+            <span className="text-lg font-bold text-gray-900 dark:text-white">
+              Krishi <span className="text-green-600 dark:text-green-400">Sahayak</span>
+            </span>
+          </Link>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+            A digital assistant for Indian farmers: manage your produce, track revenue, get AI
+            farming advice in your language, and sell directly to buyers.
+          </p>
+        </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4 border-b border-gray-700 dark:border-gray-800 pb-2">
-              Quick Links
+        {columns.map((col) => (
+          <div key={col.title}>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-900 dark:text-white">
+              {col.title}
             </h3>
-            <ul className="space-y-2">
-              {Object.keys(linkMap).map((text, i) => (
-                <li key={i}>
+            <ul className="mt-4 space-y-1">
+              {col.links.map((link) => (
+                <li key={link.to}>
                   <Link
-                    to={linkMap[text]}
-                    className="text-gray-400 dark:text-gray-500 hover:text-green-400 dark:hover:text-green-500 transition-colors"
+                    to={link.to}
+                    className="inline-flex min-h-[36px] items-center text-sm text-gray-600 transition-colors hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400"
                   >
-                    {text}
+                    {link.label}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
-
-          <div>
-            <h3 className="text-lg font-semibold mb-4 border-b border-gray-700 dark:border-gray-800 pb-2">
-              Contact Us
-            </h3>
-            <ul className="space-y-4 text-gray-400 dark:text-gray-500">
-              <li className="flex items-start gap-3">
-                <FaMapMarkerAlt className="text-green-400 dark:text-green-500 mt-1" />
-                <span>Dehradun, Uttarakhand, India</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <FaPhone className="text-green-400 dark:text-green-500" />
-                <span>09999999999</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <FaEnvelope className="text-green-400 dark:text-green-500" />
-                <span>info@kisanconnect.com</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="border-t border-gray-700 dark:border-gray-800 mt-10 pt-6 text-center text-gray-500 dark:text-gray-600 text-sm">
-          <p>&copy; {currentYear} Kisaan. All rights reserved.</p>
+        ))}
+      </div>
+      <div className="border-t border-gray-200 dark:border-gray-800">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-gray-500 sm:flex-row sm:px-6 lg:px-8">
+          <p>© {year} Krishi Sahayak. All rights reserved.</p>
+          <a
+            href="https://github.com/XTITAN47/kisansahayak"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 hover:text-green-600 dark:hover:text-green-400"
+          >
+            <FaGithub /> Source on GitHub
+          </a>
         </div>
       </div>
     </footer>

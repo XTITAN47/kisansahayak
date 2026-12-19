@@ -1,117 +1,134 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
-import { FaShoppingBag, FaRupeeSign, FaStore } from "react-icons/fa";
+import { FaShoppingBag, FaRupeeSign, FaStore, FaTractor, FaMapMarkerAlt } from "react-icons/fa";
 import axiosInstance from "../../utils/axiosConfig";
-import Loader from "../../components/Loader";
-
-const formatINR = (value) =>
-  `₹${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+import { formatDate, formatINR, formatINRCompact, formatQty } from "../../utils/format";
+import StatCard from "../../components/ui/StatCard";
+import EmptyState from "../../components/ui/EmptyState";
 
 const PurchasesPage = () => {
   const [data, setData] = useState({ purchases: [], totalSpent: 0, count: 0 });
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     axiosInstance
       .get("/api/purchases/me")
       .then(({ data }) => setData(data))
-      .catch(() => toast.error("Failed to load your purchases"))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <Loader />;
-
-  const { purchases, totalSpent, count } = data;
-  const farmerCount = new Set(purchases.map((p) => p.farmer?._id)).size;
+  const { purchases = [], totalSpent = 0, count = 0 } = data;
+  const farmerCount = new Set(purchases.map((p) => p.farmer?._id).filter(Boolean)).size;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div className="page">
+      <div className="mb-6 flex items-end justify-between gap-4 animate-fade-up">
         <div>
-          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">My Purchases</h1>
-          <p className="text-gray-600 dark:text-gray-300">Everything you have bought from farmers</p>
+          <h1 className="page-title">My purchases</h1>
+          <p className="page-subtitle">Everything you’ve bought from farmers.</p>
         </div>
-        <Link
-          to="/marketplace"
-          className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6 py-3 rounded-lg font-semibold shadow-lg flex items-center gap-2"
-        >
-          <FaStore /> Continue shopping
+        <Link to="/marketplace" className="btn btn-primary shrink-0">
+          <FaStore /> <span className="hidden xs:inline">Shop more</span>
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-8">
-        {[
-          { label: "Orders", value: count, icon: <FaShoppingBag /> },
-          { label: "Total spent", value: formatINR(totalSpent), icon: <FaRupeeSign /> },
-          { label: "Farmers supported", value: farmerCount, icon: <FaStore /> },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="bg-white dark:bg-gray-800 rounded-xl shadow p-5 border border-gray-100 dark:border-gray-700 flex items-center gap-4"
-          >
-            <div className="text-2xl text-green-500">{card.icon}</div>
-            <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{card.label}</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
-            </div>
-          </div>
-        ))}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <StatCard icon={<FaShoppingBag />} label="Orders" value={loading ? "…" : count} tone="blue" />
+        <StatCard icon={<FaRupeeSign />} label="Total spent" value={loading ? "…" : formatINRCompact(totalSpent)} hint={formatINR(totalSpent)} delay={60} />
+        <div className="col-span-2 lg:col-span-1">
+          <StatCard icon={<FaTractor />} label="Farmers supported" value={loading ? "…" : farmerCount} tone="orange" delay={120} />
+        </div>
       </div>
 
-      {purchases.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-xl shadow border border-gray-100 dark:border-gray-700">
-          <p className="text-gray-600 dark:text-gray-300 mb-4">You haven't bought anything yet.</p>
-          <Link to="/marketplace" className="text-green-600 dark:text-green-400 font-semibold hover:underline">
-            Browse the marketplace
-          </Link>
+      {loading ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-20" />
+          ))}
         </div>
+      ) : failed ? (
+        <EmptyState icon="📡" title="Couldn't load your purchases" description="Check your connection and refresh the page." />
+      ) : purchases.length === 0 ? (
+        <EmptyState
+          icon="🛒"
+          title="No purchases yet"
+          description="Fresh produce from local farmers is waiting for you."
+          action={
+            <Link to="/marketplace" className="btn btn-primary">
+              <FaStore /> Browse marketplace
+            </Link>
+          }
+        />
       ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow border border-gray-100 dark:border-gray-700 overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-700">
-                <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Date</th>
-                <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Product</th>
-                <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Farmer</th>
-                <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Quantity</th>
-                <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Price/Unit</th>
-                <th className="text-right py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {purchases.map((p) => (
-                <tr
-                  key={p._id}
-                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50"
-                >
-                  <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
-                    {new Date(p.saleDate).toLocaleDateString("en-IN")}
-                  </td>
-                  <td className="py-3 px-4 text-gray-900 dark:text-gray-100 font-medium">
-                    {p.productName}
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{p.categoryName}</div>
-                  </td>
-                  <td className="py-3 px-4 text-gray-700 dark:text-gray-300">
-                    {p.farmer?.name || "—"}
-                    {p.farmer?.address?.city && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400">{p.farmer.address.city}</div>
-                    )}
-                  </td>
-                  <td className="text-center py-3 px-4 text-gray-900 dark:text-white">
-                    {p.quantitySold} {p.unit}
-                  </td>
-                  <td className="text-center py-3 px-4 text-gray-900 dark:text-white">
-                    {formatINR(p.pricePerUnit)}
-                  </td>
-                  <td className="text-right py-3 px-4 text-green-600 dark:text-green-400 font-bold">
-                    {formatINR(p.totalRevenue)}
-                  </td>
+        <>
+          {/* Phones: cards */}
+          <ul className="space-y-3 md:hidden">
+            {purchases.map((p, i) => (
+              <li key={p._id} className="card p-4 animate-fade-up" style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-gray-900 dark:text-white">{p.productName}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{formatDate(p.saleDate)}</p>
+                  </div>
+                  <p className="shrink-0 text-lg font-bold text-green-600 dark:text-green-400">{formatINR(p.totalRevenue)}</p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
+                  <span>
+                    {formatQty(p.quantitySold)} {p.unit} × {formatINR(p.pricePerUnit)}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <FaTractor className="text-gray-400" /> {p.farmer?.name || "Farmer"}
+                  </span>
+                  {p.farmer?.address?.city && (
+                    <span className="flex items-center gap-1">
+                      <FaMapMarkerAlt className="text-green-500" /> {p.farmer.address.city}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablet & desktop: table */}
+          <div className="card hidden overflow-hidden md:block">
+            <table className="w-full text-sm">
+              <thead className="table-head">
+                <tr>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3">Product</th>
+                  <th className="px-5 py-3">Farmer</th>
+                  <th className="px-5 py-3 text-right">Quantity</th>
+                  <th className="px-5 py-3 text-right">Price / unit</th>
+                  <th className="px-5 py-3 text-right">Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {purchases.map((p) => (
+                  <tr key={p._id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                    <td className="whitespace-nowrap px-5 py-3 text-gray-600 dark:text-gray-300">{formatDate(p.saleDate)}</td>
+                    <td className="px-5 py-3">
+                      <p className="font-medium text-gray-900 dark:text-white">{p.productName}</p>
+                      {p.categoryName && <p className="text-xs text-gray-500 dark:text-gray-400">{p.categoryName}</p>}
+                    </td>
+                    <td className="px-5 py-3 text-gray-600 dark:text-gray-300">
+                      {p.farmer?.name || "—"}
+                      {p.farmer?.address?.city && <p className="text-xs text-gray-500">{p.farmer.address.city}</p>}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right text-gray-900 dark:text-white">
+                      {formatQty(p.quantitySold)} {p.unit}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right text-gray-600 dark:text-gray-300">{formatINR(p.pricePerUnit)}</td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-green-600 dark:text-green-400">
+                      {formatINR(p.totalRevenue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

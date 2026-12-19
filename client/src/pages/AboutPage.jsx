@@ -12,7 +12,7 @@ const AboutPage = () => {
 
   return (
     <div>
-      <section className="relative h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-green-50 to-white dark:from-gray-800 dark:to-gray-900 transition-colors duration-200">
+      <section className="relative flex items-center py-20 sm:py-28 justify-center overflow-hidden bg-gradient-to-b from-green-50 to-white dark:from-gray-800 dark:to-gray-900 transition-colors duration-200">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 dark:opacity-10"
@@ -37,13 +37,13 @@ const AboutPage = () => {
         </div>
       </section>
 
-      <div className="container  mx-auto px-4 py-12">
-        <section className="py-24 bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 transition-colors duration-200">
+      <div>
+        <section className="py-14 sm:py-20 bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 transition-colors duration-200">
           <div className="container mx-auto px-4">
-            <div className="bg-white/70 dark:bg-gray-800/70 backdrop-blur-md shadow-xl border border-gray-200 dark:border-gray-700 p-10 rounded-3xl max-w-6xl mx-auto">
+            <div className="bg-white/70 dark:bg-gray-800/70 backdrop-blur-md shadow-xl border border-gray-200 dark:border-gray-700 p-6 sm:p-10 rounded-3xl max-w-6xl mx-auto">
               <div className="flex flex-col md:flex-row items-center gap-12">
                 <div className="md:w-1/2 text-center md:text-left">
-                  <h2 className="text-4xl font-extrabold text-green-700 dark:text-green-400 mb-6 leading-tight">
+                  <h2 className="text-3xl sm:text-4xl font-extrabold text-green-700 dark:text-green-400 mb-6 leading-tight">
                     {t('aboutPage.ourMission')}
                   </h2>
                   <p className="text-gray-800 dark:text-gray-200 text-lg mb-4">
@@ -55,7 +55,7 @@ const AboutPage = () => {
                 </div>
 
                 <div className="md:w-1/2 flex justify-center">
-                  <div className="w-60 h-60 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-300">
+                  <div className="w-40 h-40 sm:w-60 sm:h-60 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-300">
                     <FaLeaf className="text-green-600 dark:text-green-400 text-7xl animate-pulse-slow" />
                   </div>
                 </div>
@@ -64,14 +64,14 @@ const AboutPage = () => {
           </div>
         </section>
 
-        <section className="py-24 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 transition-colors duration-200">
+        <section className="py-14 sm:py-20 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 transition-colors duration-200">
           <div className="container mx-auto px-4">
-            <h2 className="text-4xl font-extrabold text-center text-green-700 dark:text-green-400 mb-16">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-green-700 dark:text-green-400 mb-10 sm:mb-16">
               {t('aboutPage.whatMakesUsDifferent')}
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
-              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 p-8 transform hover:-translate-y-2 transition-all duration-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 max-w-6xl mx-auto">
+              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-soft border border-gray-100 dark:border-gray-700 p-6 sm:p-8 transform hover:-translate-y-2 transition-all duration-300">
                 <div className="flex items-start space-x-4">
                   <div className="bg-green-100 dark:bg-green-900/30 rounded-full p-3">
                     <FaHandshake className="text-3xl text-green-600 dark:text-green-400" />
@@ -85,7 +85,7 @@ const AboutPage = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 p-8 transform hover:-translate-y-2 transition-all duration-300">
+              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-soft border border-gray-100 dark:border-gray-700 p-6 sm:p-8 transform hover:-translate-y-2 transition-all duration-300">
                 <div className="flex items-start space-x-4">
                   <div className="bg-green-100 dark:bg-green-900/30 rounded-full p-3">
                     <FaLeaf className="text-3xl text-green-600 dark:text-green-400" />
@@ -99,7 +99,7 @@ const AboutPage = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 p-8 transform hover:-translate-y-2 transition-all duration-300">
+              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-soft border border-gray-100 dark:border-gray-700 p-6 sm:p-8 transform hover:-translate-y-2 transition-all duration-300">
                 <div className="flex items-start space-x-4">
                   <div className="bg-green-100 dark:bg-green-900/30 rounded-full p-3">
                     <FaUsers className="text-3xl text-green-600 dark:text-green-400" />
@@ -113,7 +113,7 @@ const AboutPage = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 p-8 transform hover:-translate-y-2 transition-all duration-300">
+              <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-soft border border-gray-100 dark:border-gray-700 p-6 sm:p-8 transform hover:-translate-y-2 transition-all duration-300">
                 <div className="flex items-start space-x-4">
                   <div className="bg-green-100 dark:bg-green-900/30 rounded-full p-3">
                     <FaShoppingBasket className="text-3xl text-green-600 dark:text-green-400" />
@@ -130,10 +130,10 @@ const AboutPage = () => {
           </div>
         </section>
 
-        <section className="py-24 bg-gradient-to-b from-white to-green-50 dark:from-gray-900 dark:to-gray-800 transition-colors duration-200">
+        <section className="py-14 sm:py-20 bg-gradient-to-b from-white to-green-50 dark:from-gray-900 dark:to-gray-800 transition-colors duration-200">
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center">
-              <h2 className="text-4xl font-extrabold text-green-700 dark:text-green-400 mb-6">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-green-700 dark:text-green-400 mb-6">
                 {t('aboutPage.joinMovement')}
               </h2>
               <p className="text-xl text-gray-700 dark:text-gray-300 mb-12">
@@ -141,8 +141,8 @@ const AboutPage = () => {
               </p>
               <div className="flex justify-center">
                 <Link
-                  to="/register"
-                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-10 py-4 text-lg rounded-xl font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                  to="/register?role=farmer"
+                  className="btn btn-primary btn-lg"
                 >
                   {t('aboutPage.joinAsFarmer')}
                 </Link>

@@ -1,101 +1,108 @@
 import { useState, useRef, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setLanguage } from "../redux/slices/languageSlice";
-import { FaGlobe, FaChevronDown } from "react-icons/fa";
+import { FaGlobe, FaChevronDown, FaCheck } from "react-icons/fa";
+
+// Native name without the "(English name)" suffix, e.g. "हिंदी"
+const shortName = (lang) => lang?.nativeName?.replace(/\s*\(.*\)$/, "") || "English";
 
 const LanguageSelector = ({ isMobile = false, onLanguageSelect }) => {
-    const dispatch = useDispatch();
-    const { currentLanguage, supportedLanguages } = useSelector(
-        (state) => state.language
-    );
-    const [isOpen, setIsOpen] = useState(false);
-    const dropdownRef = useRef(null);
+  const dispatch = useDispatch();
+  const { currentLanguage, supportedLanguages } = useSelector((state) => state.language);
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+  const currentLang = supportedLanguages.find((lang) => lang.code === currentLanguage);
 
-    const currentLang = supportedLanguages.find(lang => lang.code === currentLanguage);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
-    const handleLanguageSelect = (languageCode) => {
-        dispatch(setLanguage(languageCode));
-        setIsOpen(false);
-        // Call the callback if provided (for mobile menu closing)
-        if (onLanguageSelect) {
-            onLanguageSelect();
-        }
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setIsOpen(false);
     };
+    const onKey = (e) => e.key === "Escape" && setIsOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
 
-    if (isMobile) {
-        return (
-            <div className="relative" ref={dropdownRef}>
-                <button
-                    onClick={() => setIsOpen(!isOpen)}
-                    className="flex items-center space-x-2 w-full text-left text-gray-700 hover:text-green-500 transition-colors py-2"
-                >
-                    <FaGlobe className="text-lg" />
-                    <span>{currentLang?.nativeName || 'English'}</span>
-                    <FaChevronDown className={`text-sm transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                </button>
+  const choose = (code) => {
+    dispatch(setLanguage(code));
+    setIsOpen(false);
+    onLanguageSelect?.();
+  };
 
-                {isOpen && (
-                    <div className="mt-2 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                        {supportedLanguages.map((language) => (
-                            <button
-                                key={language.code}
-                                onClick={() => handleLanguageSelect(language.code)}
-                                className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${currentLanguage === language.code
-                                    ? "bg-green-50 text-green-700 font-medium"
-                                    : "hover:bg-gray-50"
-                                    }`}
-                            >
-                                {language.nativeName}
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </div>
-        );
-    }
-
+  // Phone menu: all languages as tappable chips
+  if (isMobile) {
     return (
-        <div className="relative" ref={dropdownRef}>
+      <div>
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <FaGlobe /> Language
+        </p>
+        <div className="grid grid-cols-2 gap-2 xs:grid-cols-3">
+          {supportedLanguages.map((language) => (
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center space-x-2 text-gray-700 hover:text-green-500 transition-colors focus:outline-none px-3 py-2 rounded-lg hover:bg-green-50"
+              key={language.code}
+              onClick={() => choose(language.code)}
+              className={`chip justify-center ${currentLanguage === language.code ? "chip-active" : ""}`}
+              lang={language.code}
             >
-                <FaGlobe className="text-lg" />
-                <span className="hidden sm:inline font-medium">{currentLang?.nativeName || 'English'}</span>
-                <FaChevronDown className={`text-sm transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              {shortName(language)}
             </button>
-
-            {isOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                    <div className="py-1">
-                        {supportedLanguages.map((language) => (
-                            <button
-                                key={language.code}
-                                onClick={() => handleLanguageSelect(language.code)}
-                                className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${currentLanguage === language.code
-                                    ? "bg-green-50 text-green-700 font-medium"
-                                    : "hover:bg-gray-50"
-                                    }`}
-                            >
-                                {language.nativeName}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
+          ))}
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen((open) => !open)}
+        className="btn-ghost inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label="Change language"
+      >
+        <FaGlobe className="text-base text-green-600 dark:text-green-400" />
+        <span className="hidden xl:inline">{shortName(currentLang)}</span>
+        <span className="uppercase xl:hidden">{currentLanguage}</span>
+        <FaChevronDown className={`text-xs transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+      </button>
+
+      {isOpen && (
+        <div
+          role="listbox"
+          className="absolute right-0 z-50 mt-2 max-h-80 w-56 origin-top-right overflow-y-auto rounded-2xl border border-gray-100 bg-white p-1.5 shadow-xl animate-scale-in scrollbar-thin dark:border-gray-800 dark:bg-gray-900"
+        >
+          {supportedLanguages.map((language) => {
+            const active = currentLanguage === language.code;
+            return (
+              <button
+                key={language.code}
+                role="option"
+                aria-selected={active}
+                onClick={() => choose(language.code)}
+                lang={language.code}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
+                  active
+                    ? "bg-green-50 font-semibold text-green-700 dark:bg-green-900/40 dark:text-green-300"
+                    : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+                }`}
+              >
+                <span>
+                  {shortName(language)}
+                  <span className="ml-2 text-xs text-gray-400">{language.name}</span>
+                </span>
+                {active && <FaCheck className="text-xs" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default LanguageSelector;

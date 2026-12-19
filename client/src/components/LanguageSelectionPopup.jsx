@@ -1,68 +1,54 @@
 import { useDispatch, useSelector } from "react-redux";
+import { FaCheckCircle, FaGlobe } from "react-icons/fa";
 import { setLanguage, closeLanguagePopup } from "../redux/slices/languageSlice";
-import { FaGlobe, FaTimes } from "react-icons/fa";
+import Modal from "./ui/Modal";
 
+/** First-visit language picker */
 const LanguageSelectionPopup = () => {
-    const dispatch = useDispatch();
-    const { showLanguagePopup, supportedLanguages, currentLanguage } = useSelector(
-        (state) => state.language
-    );
+  const dispatch = useDispatch();
+  const { showLanguagePopup, supportedLanguages, currentLanguage } = useSelector((state) => state.language);
 
-    if (!showLanguagePopup) return null;
-
-    const handleLanguageSelect = (languageCode) => {
-        dispatch(setLanguage(languageCode));
-    };
-
-    const handleClose = () => {
-        dispatch(closeLanguagePopup());
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xs sm:max-w-sm relative my-4 mx-auto max-h-[90vh] overflow-hidden">
-                {/* Close button */}
-                <button
-                    onClick={handleClose}
-                    className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 transition-colors z-10"
-                >
-                    <FaTimes className="text-lg" />
-                </button>
-
-                {/* Header */}
-                <div className="text-center px-4 pt-6 pb-4">
-                    <div className="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
-                        <FaGlobe className="text-green-600 text-xl" />
-                    </div>
-                    <h2 className="text-xl font-bold text-gray-800 mb-1">Select Language</h2>
-                    <p className="text-gray-600 text-base">भाषा चुनें</p>
-                </div>
-
-                {/* Language options */}
-                <div className="px-4 pb-6">
-                    <div className="space-y-2 max-h-48 sm:max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-                        {supportedLanguages.map((language) => (
-                            <button
-                                key={language.code}
-                                onClick={() => handleLanguageSelect(language.code)}
-                                className={`w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 border-2 ${currentLanguage === language.code
-                                        ? "border-green-500 bg-green-50 text-green-700"
-                                        : "border-gray-200 hover:border-green-300 hover:bg-green-50"
-                                    }`}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span className="font-medium text-sm">{language.nativeName}</span>
-                                    {currentLanguage === language.code && (
-                                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                    )}
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+  return (
+    <Modal
+      open={showLanguagePopup}
+      onClose={() => dispatch(closeLanguagePopup())}
+      title="Choose your language"
+      description="भाषा चुनें · ভাষা বেছে নিন · மொழியைத் தேர்ந்தெடுக்கவும்"
+      size="lg"
+    >
+      <div className="mb-2 flex justify-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-2xl text-green-600 animate-pop dark:bg-green-900/40 dark:text-green-300">
+          <FaGlobe />
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 pb-2 sm:grid-cols-3">
+        {supportedLanguages.map((language, index) => {
+          const active = currentLanguage === language.code;
+          const [native, english] = [
+            language.nativeName.replace(/\s*\(.*\)$/, ""),
+            language.name,
+          ];
+          return (
+            <button
+              key={language.code}
+              onClick={() => dispatch(setLanguage(language.code))}
+              lang={language.code}
+              style={{ animationDelay: `${index * 25}ms` }}
+              className={`relative flex min-h-[64px] flex-col items-start justify-center rounded-xl border-2 px-3 py-2 text-left transition-all duration-200 animate-fade-up active:scale-[0.97] ${
+                active
+                  ? "border-green-500 bg-green-50 dark:bg-green-900/30"
+                  : "border-gray-200 hover:border-green-300 hover:bg-green-50/50 dark:border-gray-700 dark:hover:border-green-700 dark:hover:bg-gray-800"
+              }`}
+            >
+              <span className="text-base font-semibold text-gray-900 dark:text-white">{native}</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{english}</span>
+              {active && <FaCheckCircle className="absolute right-2 top-2 text-green-500" />}
+            </button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
 };
 
 export default LanguageSelectionPopup;

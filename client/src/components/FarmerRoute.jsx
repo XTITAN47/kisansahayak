@@ -1,15 +1,5 @@
-import { Navigate, Outlet } from "react-router-dom"
-import { useSelector } from "react-redux"
-import Loader from "./Loader"
+import RequireAuth from "./RequireAuth";
 
-const FarmerRoute = () => {
-  const { isAuthenticated, loading, user } = useSelector((state) => state.auth)
+const FarmerRoute = () => <RequireAuth roles={["farmer"]} />;
 
-  if (loading) {
-    return <Loader />
-  }
-
-  return isAuthenticated && user?.role === "farmer" ? <Outlet /> : <Navigate to="/login" />
-}
-
-export default FarmerRoute
+export default FarmerRoute;

@@ -18,7 +18,7 @@
   "homePage": {
     "badge": "Krishi Sahayak - Empowering Farmers",
     "heroTitle": "Your Digital Farming Assistant",
-    "heroDescription": "Manage your products, track orders, and get AI-powered farming insights",
+    "heroDescription": "Sell your produce directly to buyers, track stock and revenue, and get AI farming advice in your language",
     "heroSubDescription": "All in one powerful platform built for farmers",
     "goToDashboard": "Go to Dashboard",
     "aiAssistant": "AI Assistant",
@@ -28,7 +28,7 @@
     "aiAssistantTitle": "AI Assistant",
     "aiAssistantDesc": "Get instant answers to your farming questions, crop advice, and market insights powered by AI",
     "productManagementTitle": "Product Management",
-    "productManagementDesc": "Easily add, edit, and manage your farm products with photos and detailed information",
+    "productManagementDesc": "Add, edit and restock your produce in seconds, or update stock just by speaking to the AI assistant",
     "orderTrackingTitle": "Order Tracking",
     "orderTrackingDesc": "Monitor and manage your orders with real-time notifications and status updates",
     "readyToModernize": "Ready to Modernize Your Farm?",

@@ -1,510 +1,312 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getRevenueStats, getSales } from "../../redux/slices/saleSlice";
-import Loader from "../../components/Loader";
-import axios from "../../utils/axiosConfig";
 import { toast } from "react-toastify";
-import { 
-  LineChart, 
-  Line, 
-  BarChart, 
-  Bar, 
-  PieChart,
-  Pie,
-  Cell,
+import {
   AreaChart,
   Area,
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer 
-} from 'recharts';
-import { FaChartLine, FaShoppingCart, FaMoneyBillWave, FaChartPie } from "react-icons/fa";
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { FaRupeeSign, FaReceipt, FaBalanceScale, FaWrench } from "react-icons/fa";
+import { getRevenueStats, getSales } from "../../redux/slices/saleSlice";
+import axiosInstance from "../../utils/axiosConfig";
+import { formatDate, formatINR, formatINRCompact, formatQty } from "../../utils/format";
+import { useTheme } from "../../contexts/ThemeContext";
+import StatCard from "../../components/ui/StatCard";
+import EmptyState from "../../components/ui/EmptyState";
+import Reveal from "../../components/ui/Reveal";
+
+const PERIODS = [
+  { id: "week", label: "7 days" },
+  { id: "month", label: "30 days" },
+  { id: "year", label: "12 months" },
+];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Chart tokens, selected per theme (not an automatic flip)
+const CHART = {
+  light: { series: "#3a5a31", fill: "#5fb06a", grid: "#eef0ee", axis: "#6b7280", cursor: "#9ca3af" },
+  dark: { series: "#8ecd95", fill: "#5fb06a", grid: "#1f2937", axis: "#9ca3af", cursor: "#6b7280" },
+};
+
+const ChartTooltip = ({ active, payload, label, money }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-900">
+      <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
+      <p className="font-semibold text-gray-900 dark:text-white">
+        {money ? formatINR(payload[0].value) : `${payload[0].value} ${payload[0].value === 1 ? "sale" : "sales"}`}
+      </p>
+    </div>
+  );
+};
+
+/** Ranked horizontal bars with direct labels; doubles as the data table */
+const RankedBars = ({ rows, empty }) => {
+  const max = Math.max(...rows.map((r) => r.value), 1);
+  if (!rows.length) return <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">{empty}</p>;
+  return (
+    <ul className="space-y-3">
+      {rows.map((row, i) => (
+        <li key={row.label}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+            <span className="truncate text-gray-700 dark:text-gray-300">{row.label}</span>
+            <span className="shrink-0 font-semibold text-gray-900 dark:text-white">{formatINR(row.value)}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+            <div
+              className="h-full origin-left rounded-full bg-green-500 animate-grow-x dark:bg-green-400"
+              style={{ width: `${(row.value / max) * 100}%`, animationDelay: `${i * 60}ms` }}
+            />
+          </div>
+          {row.hint && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{row.hint}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+};
 
 const RevenuePage = () => {
   const dispatch = useDispatch();
-  const { revenueStats, sales, loading, error } = useSelector((state) => state.sales);
-  const [period, setPeriod] = useState('month');
-  const [updating, setUpdating] = useState(false);
+  const { theme } = useTheme();
+  const c = CHART[theme === "dark" ? "dark" : "light"];
+  const { revenueStats, sales = [], loading, error } = useSelector((state) => state.sales);
+  const [period, setPeriod] = useState("month");
+  const [fixing, setFixing] = useState(false);
 
   useEffect(() => {
     dispatch(getRevenueStats(period));
     dispatch(getSales({ limit: 20 }));
   }, [dispatch, period]);
 
-  const handleUpdateCategories = async () => {
-    if (!window.confirm('This will update all your existing sales with proper category information. Continue?')) {
-      return;
-    }
-    
-    setUpdating(true);
-    try {
-      const { data } = await axios.post('/api/sales/update-categories');
-      
-      if (data.success) {
-        toast.success(`Successfully updated ${data.updatedCount} sales with category information!`);
-        // Refresh the data
-        dispatch(getRevenueStats(period));
-        dispatch(getSales({ limit: 20 }));
-      } else {
-        toast.error('Failed to update categories: ' + data.message);
-      }
-    } catch (error) {
-      console.error('Error updating categories:', error);
-      toast.error('Error updating categories. Please try again.');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const formatChartData = () => {
-    if (!revenueStats?.dailyData || revenueStats.dailyData.length === 0) return [];
-    
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    
-    return revenueStats.dailyData.map(item => {
-      let dateLabel = '';
-      
-      // Format based on whether it's monthly or daily grouping
-      if (revenueStats.groupingType === 'monthly' || !item._id.day) {
-        // For yearly view - show month names
-        dateLabel = `${monthNames[item._id.month - 1]} ${item._id.year}`;
-      } else {
-        // For week/month view - show day/month
-        dateLabel = `${item._id.day}/${item._id.month}`;
-      }
-      
-      return {
-        date: dateLabel,
+  const series = useMemo(
+    () =>
+      (revenueStats?.dailyData || []).map((item) => ({
+        date:
+          revenueStats.groupingType === "monthly" || !item._id.day
+            ? `${MONTHS[item._id.month - 1]} ${String(item._id.year).slice(2)}`
+            : `${item._id.day} ${MONTHS[item._id.month - 1]}`,
         revenue: item.totalRevenue,
         sales: item.salesCount,
-        fullDate: item._id
-      };
-    });
-  };
+      })),
+    [revenueStats]
+  );
 
-  const formatTopProductsData = () => {
-    if (!revenueStats?.topProducts) return [];
-    
-    return revenueStats.topProducts.map(item => ({
-      name: item._id,
-      revenue: item.totalRevenue,
-      quantity: item.totalQuantity
-    }));
-  };
+  const topProducts = useMemo(
+    () =>
+      (revenueStats?.topProducts || []).map((p) => ({
+        label: p._id,
+        value: p.totalRevenue,
+        hint: `${formatQty(p.totalQuantity)} sold · ${p.salesCount} ${p.salesCount === 1 ? "sale" : "sales"}`,
+      })),
+    [revenueStats]
+  );
 
-  const formatPieChartData = () => {
-    if (!revenueStats?.categoryRevenue || revenueStats.categoryRevenue.length === 0) return [];
-    
-    // Filter out any entries with null or empty names and map to chart data
-    return revenueStats.categoryRevenue
-      .filter(item => item._id && item._id !== 'null' && item._id !== 'undefined')
-      .map((item, index) => ({
-        name: item._id || 'Other',
-        value: item.totalRevenue,
-        color: COLORS[index % COLORS.length]
-      }));
-  };
+  const categories = useMemo(() => {
+    const rows = (revenueStats?.categoryRevenue || []).filter((x) => x._id && x._id !== "null");
+    const total = rows.reduce((s, r) => s + r.totalRevenue, 0) || 1;
+    return rows
+      .sort((a, b) => b.totalRevenue - a.totalRevenue)
+      .map((r) => ({ label: r._id, value: r.totalRevenue, hint: `${((r.totalRevenue / total) * 100).toFixed(1)}% of revenue` }));
+  }, [revenueStats]);
 
-  const COLORS = ['#27ae60', '#3498db', '#e74c3c', '#f39c12', '#9b59b6', '#16a085', '#2980b9', '#c0392b', '#8e44ad'];
+  const onlyOther = categories.length === 1 && categories[0].label === "Other";
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-3 border border-gray-200 rounded shadow-lg">
-          <p className="font-semibold">{label}</p>
-          {payload.map((entry, index) => (
-            <p key={index} style={{ color: entry.color }}>
-              {entry.name}: ₹{entry.value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-            </p>
-          ))}
-        </div>
-      );
+  const fixCategories = async () => {
+    setFixing(true);
+    try {
+      const { data } = await axiosInstance.post("/api/sales/update-categories");
+      toast.success(`Updated ${data.updatedCount} sales with their category`);
+      dispatch(getRevenueStats(period));
+    } catch {
+      toast.error("Couldn't update categories. Please try again.");
+    } finally {
+      setFixing(false);
     }
-    return null;
   };
 
-  if (loading && !revenueStats) {
-    return <Loader />;
-  }
-
-  const overallStats = revenueStats?.overallStats || { 
-    totalRevenue: 0, 
-    totalSales: 0, 
-    avgSaleValue: 0 
-  };
+  const overall = revenueStats?.overallStats || { totalRevenue: 0, totalSales: 0, avgSaleValue: 0 };
+  const firstLoad = loading && !revenueStats;
+  const axisProps = { tick: { fill: c.axis, fontSize: 12 }, axisLine: false, tickLine: false };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">Revenue Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-300">Track your sales and revenue performance</p>
+    <div className="page">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="animate-fade-up">
+          <h1 className="page-title">Revenue</h1>
+          <p className="page-subtitle">Sales and earnings across your products.</p>
         </div>
-        <div className="flex flex-col md:flex-row gap-3 mt-4 md:mt-0">
-          {/* Show update button if pie chart shows only "Other" */}
-          {formatPieChartData().length === 1 && formatPieChartData()[0]?.name === 'Other' && (
+        <div className="inline-flex self-start rounded-xl bg-gray-100 p-1 dark:bg-gray-800 sm:self-auto" role="tablist" aria-label="Period">
+          {PERIODS.map((p) => (
             <button
-              onClick={handleUpdateCategories}
-              disabled={updating}
-              className="px-6 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed font-medium shadow-md transition-all"
+              key={p.id}
+              role="tab"
+              aria-selected={period === p.id}
+              onClick={() => setPeriod(p.id)}
+              className={`min-h-[40px] rounded-lg px-4 text-sm font-medium transition-all ${
+                period === p.id
+                  ? "bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-white"
+                  : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+              }`}
             >
-              {updating ? 'Updating...' : 'Fix Categories'}
+              {p.label}
             </button>
-          )}
-          <select 
-            value={period} 
-            onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 border-2 border-green-500 dark:border-green-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 cursor-pointer font-medium"
-          >
-            <option value="week">Last Week</option>
-            <option value="month">Last Month</option>
-            <option value="year">Last Year</option>
-          </select>
+          ))}
         </div>
       </div>
 
-      {/* Error Message */}
       {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-green-500 dark:border-green-400 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Total Revenue</h3>
-            <FaMoneyBillWave className="text-green-500 dark:text-green-400 text-3xl" />
-          </div>
-          <p className="text-4xl font-bold text-green-600 dark:text-green-400">
-            ₹{overallStats.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-blue-500 dark:border-blue-400 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Total Sales</h3>
-            <FaShoppingCart className="text-blue-500 dark:text-blue-400 text-3xl" />
-          </div>
-          <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{overallStats.totalSales}</p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border-l-4 border-orange-500 dark:border-orange-400 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Average Sale</h3>
-            <FaChartLine className="text-orange-500 dark:text-orange-400 text-3xl" />
-          </div>
-          <p className="text-4xl font-bold text-orange-600 dark:text-orange-400">
-            ₹{overallStats.avgSaleValue.toFixed(2)}
-          </p>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <StatCard icon={<FaRupeeSign />} label="Revenue" value={firstLoad ? "…" : formatINRCompact(overall.totalRevenue)} hint={formatINR(overall.totalRevenue)} />
+        <StatCard icon={<FaReceipt />} label="Sales" value={firstLoad ? "…" : overall.totalSales} tone="blue" delay={60} />
+        <div className="col-span-2 lg:col-span-1">
+          <StatCard icon={<FaBalanceScale />} label="Average sale" value={firstLoad ? "…" : formatINR(overall.avgSaleValue)} tone="orange" delay={120} />
         </div>
       </div>
 
-      {/* Charts Grid */}
-      {formatChartData().length > 0 && (
+      {firstLoad ? (
+        <div className="skeleton h-80" />
+      ) : series.length === 0 ? (
+        <EmptyState
+          icon="📈"
+          title="No sales in this period"
+          description="Record a sale from My products, or wait for buyers to order from the marketplace."
+        />
+      ) : (
         <>
-          {/* Revenue Trend Line Chart */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl mb-8 shadow-lg border border-gray-200 dark:border-gray-700">
-            <h2 className="text-xl font-bold mb-6 text-gray-800 dark:text-white uppercase tracking-wide">
-              Revenue Trend
-            </h2>
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart 
-                data={formatChartData()}
-                margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-              >
-                <CartesianGrid 
-                  strokeDasharray="0" 
-                  stroke="#d1d5db" 
-                  horizontal={true}
-                  vertical={false}
-                />
-                <XAxis 
-                  dataKey="date" 
-                  tick={{ fill: '#374151', fontSize: 12, fontWeight: 500 }}
-                  axisLine={{ stroke: '#374151', strokeWidth: 2 }}
-                  tickLine={false}
-                  angle={0}
-                  textAnchor="middle"
-                  height={60}
-                  interval={0}
-                  label={{ 
-                    value: 'DAYS', 
-                    position: 'insideBottom', 
-                    offset: -10,
-                    style: { fill: '#374151', fontWeight: 'bold', fontSize: 14 }
-                  }}
-                />
-                <YAxis 
-                  tick={{ fill: '#374151', fontSize: 12, fontWeight: 500 }}
-                  axisLine={{ stroke: '#374151', strokeWidth: 2 }}
-                  tickLine={false}
-                  domain={[0, 'auto']}
-                  label={{ 
-                    value: 'REVENUE (₹)', 
-                    angle: -90, 
-                    position: 'insideLeft',
-                    offset: 10,
-                    style: { fill: '#374151', fontWeight: 'bold', fontSize: 14 }
-                  }}
-                />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '2px solid #27ae60',
-                    borderRadius: '8px',
-                    padding: '10px'
-                  }}
-                  labelStyle={{ fontWeight: 'bold', color: '#374151' }}
-                  formatter={(value) => [`₹${value.toLocaleString('en-IN')}`, 'Revenue']}
-                />
-                <Legend 
-                  wrapperStyle={{ paddingTop: '20px' }}
-                  iconType="line"
-                  iconSize={20}
-                />
-                <Line 
-                  type="linear" 
-                  dataKey="revenue" 
-                  stroke="#1e88e5" 
-                  strokeWidth={4}
-                  name="Revenue"
-                  dot={{ 
-                    fill: '#1e88e5', 
-                    r: 6, 
-                    strokeWidth: 3, 
-                    stroke: '#fff' 
-                  }}
-                  activeDot={{ 
-                    r: 8, 
-                    strokeWidth: 3,
-                    fill: '#1e88e5'
-                  }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <Reveal className="card mb-6 p-4 sm:p-6">
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="section-title">Revenue over time</h2>
+              <span className="text-sm text-gray-500 dark:text-gray-400">{formatINR(overall.totalRevenue)}</span>
+            </div>
+            <div className="h-64 sm:h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={c.fill} stopOpacity={0.35} />
+                      <stop offset="100%" stopColor={c.fill} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={c.grid} vertical={false} />
+                  <XAxis dataKey="date" {...axisProps} minTickGap={24} />
+                  <YAxis {...axisProps} width={56} tickFormatter={formatINRCompact} allowDecimals={false} />
+                  <Tooltip content={<ChartTooltip money />} cursor={{ stroke: c.cursor, strokeDasharray: "4 4" }} />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    name="Revenue"
+                    stroke={c.series}
+                    strokeWidth={2}
+                    fill="url(#revFill)"
+                    dot={series.length <= 12 ? { r: 4, fill: c.series, strokeWidth: 2, stroke: theme === "dark" ? "#111827" : "#fff" } : false}
+                    activeDot={{ r: 5 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Reveal>
 
-          {/* Dual Chart Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            {/* Top Products Bar Chart */}
-            {formatTopProductsData().length > 0 && (
-              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
-                <h2 className="text-xl font-semibold mb-4 flex items-center text-gray-900 dark:text-white">
-                  <FaShoppingCart className="mr-2 text-blue-600 dark:text-blue-400" />
-                  Top Selling Products
-                </h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={formatTopProductsData()}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                    <XAxis 
-                      dataKey="name" 
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                      tick={{ fill: '#666', fontSize: '11px' }}
-                    />
-                    <YAxis tick={{ fill: '#666' }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend />
-                    <Bar 
-                      dataKey="revenue" 
-                      fill="#27ae60" 
-                      name="Revenue (₹)"
-                      radius={[8, 8, 0, 0]}
-                    />
+          <div className="mb-6 grid gap-6 lg:grid-cols-3">
+            <Reveal className="card p-4 sm:p-6 lg:col-span-1">
+              <h2 className="section-title mb-4">Sales count</h2>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={series} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
+                    <CartesianGrid stroke={c.grid} vertical={false} />
+                    <XAxis dataKey="date" {...axisProps} minTickGap={16} />
+                    <YAxis {...axisProps} allowDecimals={false} width={40} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: c.grid }} />
+                    <Bar dataKey="sales" fill={c.series} radius={[4, 4, 0, 0]} maxBarSize={28} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            )}
+            </Reveal>
 
-            {/* Revenue Distribution by Category Pie Chart */}
-            {formatPieChartData().length > 0 && (
-              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
-                <h2 className="text-xl font-semibold mb-4 flex items-center text-gray-900 dark:text-white">
-                  <FaChartPie className="mr-2 text-purple-600 dark:text-purple-400" />
-                  Revenue by Category
-                </h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={formatPieChartData()}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={true}
-                      label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(1)}%`}
-                      outerRadius={90}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {formatPieChartData().map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      formatter={(value) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
-                    />
-                    <Legend 
-                      verticalAlign="bottom" 
-                      height={36}
-                      formatter={(value) => `${value}`}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                {/* Category Stats Table */}
-                <div className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
-                  <h3 className="text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Category Breakdown:</h3>
-                  <div className="space-y-2">
-                    {revenueStats?.categoryRevenue?.map((cat, index) => (
-                      <div key={index} className="flex justify-between items-center text-sm">
-                        <div className="flex items-center">
-                          <span 
-                            className="w-3 h-3 rounded-full mr-2" 
-                            style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                          ></span>
-                          <span className="font-medium text-gray-900 dark:text-gray-100">{cat._id || 'Uncategorized'}</span>
-                        </div>
-                        <span className="text-green-600 dark:text-green-400 font-bold">
-                          ₹{cat.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+            <Reveal delay={60} className="card p-4 sm:p-6">
+              <h2 className="section-title mb-4">Top products</h2>
+              <RankedBars rows={topProducts} empty="No product sales yet" />
+            </Reveal>
+
+            <Reveal delay={120} className="card p-4 sm:p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="section-title">By category</h2>
+                {onlyOther && (
+                  <button onClick={fixCategories} disabled={fixing} className="btn btn-ghost btn-sm">
+                    <FaWrench /> {fixing ? "Fixing…" : "Fix categories"}
+                  </button>
+                )}
               </div>
-            )}
-          </div>
-
-          {/* Sales Count Line Chart */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-xl mb-8 shadow-lg border border-gray-200 dark:border-gray-700">
-            <h2 className="text-xl font-bold mb-6 text-gray-800 dark:text-white uppercase tracking-wide">
-              Number of Sales
-            </h2>
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart 
-                data={formatChartData()}
-                margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-              >
-                <CartesianGrid 
-                  strokeDasharray="0" 
-                  stroke="#d1d5db" 
-                  horizontal={true}
-                  vertical={false}
-                />
-                <XAxis 
-                  dataKey="date" 
-                  tick={{ fill: '#374151', fontSize: 12, fontWeight: 500 }}
-                  axisLine={{ stroke: '#374151', strokeWidth: 2 }}
-                  tickLine={false}
-                  angle={0}
-                  textAnchor="middle"
-                  height={60}
-                  interval={0}
-                  label={{ 
-                    value: 'DAYS', 
-                    position: 'insideBottom', 
-                    offset: -10,
-                    style: { fill: '#374151', fontWeight: 'bold', fontSize: 14 }
-                  }}
-                />
-                <YAxis 
-                  tick={{ fill: '#374151', fontSize: 12, fontWeight: 500 }}
-                  axisLine={{ stroke: '#374151', strokeWidth: 2 }}
-                  tickLine={false}
-                  domain={[0, 'auto']}
-                  label={{ 
-                    value: 'NUMBER OF SALES', 
-                    angle: -90, 
-                    position: 'insideLeft',
-                    offset: 10,
-                    style: { fill: '#374151', fontWeight: 'bold', fontSize: 14 }
-                  }}
-                />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'white', 
-                    border: '2px solid #e74c3c',
-                    borderRadius: '8px',
-                    padding: '10px'
-                  }}
-                  labelStyle={{ fontWeight: 'bold', color: '#374151' }}
-                />
-                <Legend 
-                  wrapperStyle={{ paddingTop: '20px' }}
-                  iconType="line"
-                  iconSize={20}
-                />
-                <Line 
-                  type="linear" 
-                  dataKey="sales" 
-                  stroke="#e74c3c" 
-                  strokeWidth={4}
-                  name="Number of Sales"
-                  dot={{ 
-                    fill: '#e74c3c', 
-                    r: 6, 
-                    strokeWidth: 3, 
-                    stroke: '#fff' 
-                  }}
-                  activeDot={{ 
-                    r: 8, 
-                    strokeWidth: 3,
-                    fill: '#e74c3c'
-                  }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+              <RankedBars rows={categories} empty="No category data yet" />
+            </Reveal>
           </div>
         </>
       )}
 
-      {/* Recent Sales Table */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
-        <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Recent Sales</h2>
-        {sales && sales.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-gray-500 dark:text-gray-400">No sales recorded yet</p>
-          </div>
+      {/* Recent sales */}
+      <Reveal className="card overflow-hidden">
+        <h2 className="section-title p-4 sm:px-6 sm:pt-6">Recent sales</h2>
+        {sales.length === 0 ? (
+          <p className="px-6 pb-8 text-center text-sm text-gray-500 dark:text-gray-400">No sales recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b-2 border-gray-300 dark:border-gray-600">
-                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Date</th>
-                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Product</th>
-                  <th className="text-left py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Buyer</th>
-                  <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Quantity</th>
-                  <th className="text-center py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Price/Unit</th>
-                  <th className="text-right py-3 px-4 text-gray-700 dark:text-gray-300 font-semibold">Revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales && sales.map((sale) => (
-                  <tr key={sale._id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
-                      {new Date(sale.saleDate).toLocaleDateString('en-IN')}
-                    </td>
-                    <td className="py-3 px-4 text-gray-900 dark:text-gray-100 font-medium">{sale.productName}</td>
-                    <td className="py-3 px-4 text-gray-600 dark:text-gray-300">{sale.buyerName || "Direct sale"}</td>
-                    <td className="text-center py-3 px-4 text-gray-900 dark:text-white font-semibold">
-                      {sale.quantitySold} {sale.unit}
-                    </td>
-                    <td className="text-center py-3 px-4 text-gray-900 dark:text-white font-semibold">₹{sale.pricePerUnit}</td>
-                    <td className="text-right py-3 px-4 text-green-600 dark:text-green-400 font-bold text-lg">
-                      ₹{sale.totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                    </td>
+          <>
+            <ul className="divide-y divide-gray-100 dark:divide-gray-800 md:hidden">
+              {sales.map((sale) => (
+                <li key={sale._id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-gray-900 dark:text-white">{sale.productName}</p>
+                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                      {formatQty(sale.quantitySold)} {sale.unit} · {sale.buyerName || "Direct sale"} · {formatDate(sale.saleDate)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-semibold text-green-600 dark:text-green-400">{formatINR(sale.totalRevenue)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
+              <table className="w-full text-sm">
+                <thead className="table-head">
+                  <tr>
+                    <th className="px-6 py-3">Date</th>
+                    <th className="px-6 py-3">Product</th>
+                    <th className="px-6 py-3">Buyer</th>
+                    <th className="px-6 py-3 text-right">Quantity</th>
+                    <th className="px-6 py-3 text-right">Price / unit</th>
+                    <th className="px-6 py-3 text-right">Revenue</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {sales.map((sale) => (
+                    <tr key={sale._id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <td className="whitespace-nowrap px-6 py-3 text-gray-600 dark:text-gray-300">{formatDate(sale.saleDate)}</td>
+                      <td className="px-6 py-3 font-medium text-gray-900 dark:text-white">{sale.productName}</td>
+                      <td className="px-6 py-3 text-gray-600 dark:text-gray-300">{sale.buyerName || "Direct sale"}</td>
+                      <td className="whitespace-nowrap px-6 py-3 text-right text-gray-900 dark:text-white">
+                        {formatQty(sale.quantitySold)} {sale.unit}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-3 text-right text-gray-600 dark:text-gray-300">{formatINR(sale.pricePerUnit)}</td>
+                      <td className="whitespace-nowrap px-6 py-3 text-right font-semibold text-green-600 dark:text-green-400">
+                        {formatINR(sale.totalRevenue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-      </div>
+      </Reveal>
     </div>
   );
 };

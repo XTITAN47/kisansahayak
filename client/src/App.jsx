@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Route, Routes } from "react-router-dom";
+import { lazy, useEffect } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { loadUser } from "./redux/slices/authSlice";
 import { useLanguageSync } from "./hooks/useLanguageSync";
@@ -11,32 +11,27 @@ import BuyerRoute from "./components/BuyerRoute";
 import ScrollToTop from "./components/ScrollToTop";
 import LanguageSelectionPopup from "./components/LanguageSelectionPopup";
 
-// Public Pages
-import HomePage from "./pages/HomePage";
-import AboutPage from "./pages/AboutPage";
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import MarketplacePage from "./pages/MarketplacePage";
+// Pages are loaded on demand so the first visit downloads far less JavaScript
+const HomePage = lazy(() => import("./pages/HomePage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const CompleteSignupPage = lazy(() => import("./pages/CompleteSignupPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const MarketplacePage = lazy(() => import("./pages/MarketplacePage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 
-// Buyer Pages
-import BuyerPurchasesPage from "./pages/buyer/PurchasesPage";
+const BuyerPurchasesPage = lazy(() => import("./pages/buyer/PurchasesPage"));
 
-// Protected Pages
-import ProfilePage from "./pages/ProfilePage";
+const FarmerDashboardPage = lazy(() => import("./pages/farmer/DashboardPage"));
+const FarmerProductsPage = lazy(() => import("./pages/farmer/ProductsPage"));
+const FarmerAddProductPage = lazy(() => import("./pages/farmer/AddProductPage"));
+const FarmerEditProductPage = lazy(() => import("./pages/farmer/EditProductPage"));
+const FarmerAiAssistantPage = lazy(() => import("./pages/farmer/AiAssistantPageNew"));
+const FarmerRevenuePage = lazy(() => import("./pages/farmer/RevenuePage"));
 
-// Farmer Pages
-import FarmerDashboardPage from "./pages/farmer/DashboardPage";
-import FarmerProductsPage from "./pages/farmer/ProductsPage";
-import FarmerAddProductPage from "./pages/farmer/AddProductPage";
-import FarmerEditProductPage from "./pages/farmer/EditProductPage";
-import FarmerProfilePage from "./pages/farmer/ProfilePage";
-import FarmerAiAssistantPage from "./pages/farmer/AiAssistantPageNew";
-import FarmerRevenuePage from "./pages/farmer/RevenuePage";
-
-// Admin Pages
-import AdminDashboardPage from "./pages/admin/DashboardPage";
-import AdminUsersPage from "./pages/admin/UsersPage";
+const AdminDashboardPage = lazy(() => import("./pages/admin/DashboardPage"));
+const AdminUsersPage = lazy(() => import("./pages/admin/UsersPage"));
 
 function App() {
   const dispatch = useDispatch();
@@ -44,10 +39,9 @@ function App() {
   // Sync user's preferred language with i18n
   useLanguageSync();
 
+  // Restore the session (if any) once on start-up
   useEffect(() => {
-    // Only try to load user if there's a token in localStorage
-    const token = localStorage.getItem('token');
-    if (token) {
+    if (localStorage.getItem("token")) {
       dispatch(loadUser());
     }
   }, [dispatch]);
@@ -62,42 +56,36 @@ function App() {
           <Route path="about" element={<AboutPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="complete-signup" element={<CompleteSignupPage />} />
           <Route path="marketplace" element={<MarketplacePage />} />
 
-          {/* Buyer Routes */}
-          <Route element={<BuyerRoute />}>
-            <Route path="buyer/purchases" element={<BuyerPurchasesPage />} />
-          </Route>
-
-          {/* Protected Routes */}
+          {/* Any signed-in farmer or buyer */}
           <Route element={<PrivateRoute />}>
             <Route path="profile" element={<ProfilePage />} />
           </Route>
 
-          {/* Farmer Routes */}
+          {/* Buyer */}
+          <Route element={<BuyerRoute />}>
+            <Route path="buyer/purchases" element={<BuyerPurchasesPage />} />
+          </Route>
+
+          {/* Farmer */}
           <Route element={<FarmerRoute />}>
             <Route path="farmer/dashboard" element={<FarmerDashboardPage />} />
             <Route path="farmer/products" element={<FarmerProductsPage />} />
-            <Route
-              path="farmer/products/add"
-              element={<FarmerAddProductPage />}
-            />
-            <Route
-              path="farmer/products/edit/:id"
-              element={<FarmerEditProductPage />}
-            />
-            <Route path="farmer/profile" element={<FarmerProfilePage />} />
+            <Route path="farmer/products/add" element={<FarmerAddProductPage />} />
+            <Route path="farmer/products/edit/:id" element={<FarmerEditProductPage />} />
+            <Route path="farmer/profile" element={<Navigate to="/profile" replace />} />
             <Route path="farmer/ai-assistant" element={<FarmerAiAssistantPage />} />
             <Route path="farmer/revenue" element={<FarmerRevenuePage />} />
           </Route>
 
-          {/* Admin Routes */}
+          {/* Admin */}
           <Route element={<AdminRoute />}>
             <Route path="admin/dashboard" element={<AdminDashboardPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
           </Route>
 
-          {/* 404 Route */}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

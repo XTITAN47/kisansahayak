@@ -1,442 +1,294 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { FaUser, FaEnvelope, FaPhone, FaChevronDown } from "react-icons/fa";
 import { register, clearError } from "../redux/slices/authSlice";
-import {
-  FaUser,
-  FaEnvelope,
-  FaLock,
-  FaPhone,
-  FaMapMarkerAlt,
-  FaLeaf,
-} from "react-icons/fa";
-import Loader from "../components/Loader";
+import AuthShell, { FormError, IconInput } from "../components/AuthShell";
+import PasswordInput from "../components/PasswordInput";
+import RolePicker from "../components/RolePicker";
 import LocationDetector from "../components/LocationDetector";
+import GoogleSignInButton, { AuthDivider } from "../components/GoogleSignInButton";
+import { Spinner } from "../components/Loader";
+import { homeFor } from "../components/navigation";
+
+const PHONE_RE = /^\+?\d{10,15}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const validate = (form) => {
+  const errors = {};
+  if (form.name.trim().length < 2) errors.name = "Please enter your full name";
+  if (!EMAIL_RE.test(form.email.trim())) errors.email = "Enter a valid email address";
+  if (!PHONE_RE.test(form.phone.replace(/[\s()-]/g, ""))) errors.phone = "Enter a 10-digit mobile number";
+  if (form.password.length < 6) errors.password = "Use at least 6 characters";
+  if (form.confirmPassword !== form.password) errors.confirmPassword = "Passwords do not match";
+  return errors;
+};
 
 const RegisterPage = () => {
-  const [formData, setFormData] = useState({
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
-    role: "farmer",
-    phone: "",
-    address: {
-      street: "",
-      city: "",
-      state: "",
-      zipCode: "",
-    },
+    role: params.get("role") === "buyer" ? "buyer" : "farmer",
+    address: { street: "", city: "", state: "", zipCode: "" },
   });
-
-  const [passwordError, setPasswordError] = useState("");
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  const [showAddress, setShowAddress] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
-  const { loading, error, isAuthenticated, user } = useSelector(
-    (state) => state.auth
-  );
+  const { loading, error, isAuthenticated, user } = useSelector((state) => state.auth);
 
   useEffect(() => {
     dispatch(clearError());
+  }, [dispatch]);
 
-    if (isAuthenticated) {
-      if (user?.role === "admin") {
-        navigate("/admin/dashboard");
-      } else if (user?.role === "farmer") {
-        navigate("/farmer/dashboard");
-      } else if (user?.role === "buyer") {
-        navigate("/marketplace");
-      } else {
-        navigate("/");
-      }
-    }
-  }, [dispatch, isAuthenticated, navigate, user]);
+  useEffect(() => {
+    if (isAuthenticated && user) navigate(homeFor(user), { replace: true });
+  }, [isAuthenticated, user, navigate]);
 
-  const handleLocationDetected = (locationData) => {
-    setFormData({
-      ...formData,
-      address: {
-        ...formData.address,
-        // Do NOT update street from detected location
-        city: locationData.city,
-        state: locationData.state,
-        zipCode: locationData.zipCode,
-        coordinates: locationData.coordinates,
-        locationDetected: locationData.locationDetected,
-      },
-    });
+  const update = (name, value) => {
+    const next = { ...form, [name]: value };
+    setForm(next);
+    if (touched[name] || errors[name]) setErrors(validate(next));
   };
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  const updateAddress = (name, value) => setForm((f) => ({ ...f, address: { ...f.address, [name]: value } }));
 
-    if (type === "checkbox") {
-      setFormData({
-        ...formData,
-        [name]: checked,
-      });
-      return;
-    }
+  const blur = (name) => {
+    setTouched((t) => ({ ...t, [name]: true }));
+    setErrors(validate(form));
+  };
 
-    if (name.includes(".")) {
-      const [parent, child] = name.split(".");
-      setFormData({
-        ...formData,
-        [parent]: {
-          ...formData[parent],
-          [child]: value,
-        },
-      });
-    } else {
-      setFormData({
-        ...formData,
-        [name]: value,
-      });
-    }
+  const handleLocationDetected = (loc) => {
+    setForm((f) => ({
+      ...f,
+      address: {
+        ...f.address,
+        city: loc.city || f.address.city,
+        state: loc.state || f.address.state,
+        zipCode: loc.zipCode || f.address.zipCode,
+        coordinates: loc.coordinates,
+        locationDetected: loc.locationDetected,
+      },
+    }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    setTouched({ name: true, email: true, phone: true, password: true, confirmPassword: true });
+    if (Object.keys(found).length) return;
 
-    if (formData.password !== formData.confirmPassword) {
-      setPasswordError("Passwords do not match");
-      return;
-    }
-
-    setPasswordError("");
-    const userData = {
-      name: formData.name,
-      email: formData.email,
-      password: formData.password,
-      role: formData.role,
-      phone: formData.phone,
-      address: formData.address,
-    };
-
-    dispatch(register(userData));
+    dispatch(
+      register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone,
+        password: form.password,
+        role: form.role,
+        address: form.address,
+      })
+    );
   };
 
-  if (loading) {
-    return <Loader />;
-  }
+  const fieldError = (name) => (touched[name] ? errors[name] : undefined);
+  const isFarmer = form.role === "farmer";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 glass p-10 rounded-xl">
-        <div className="text-center">
-          <div className="flex justify-center">
-            <FaLeaf className="text-green-500 text-4xl" />
-          </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
-            {"Create your account"}
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            {"Or"}{" "}
-            <Link
-              to="/login"
-              className="font-medium text-green-600 hover:text-green-500"
-            >
-              {"sign in to your existing account"}
-            </Link>
-          </p>
+    <AuthShell
+      title="Create your account"
+      subtitle="Free for farmers and buyers. Takes less than a minute."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="link">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <RolePicker value={form.role} onChange={(role) => setForm((f) => ({ ...f, role }))} />
+
+      <div className="mt-5">
+        <GoogleSignInButton text="signup_with" role={form.role} />
+      </div>
+      <AuthDivider label="or sign up with email" />
+
+      <FormError message={error} />
+
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div>
+          <label htmlFor="name" className="label">
+            Full name
+          </label>
+          <IconInput
+            id="name"
+            icon={<FaUser />}
+            autoComplete="name"
+            placeholder="Ramesh Kumar"
+            value={form.name}
+            error={fieldError("name")}
+            onChange={(e) => update("name", e.target.value)}
+            onBlur={() => blur("name")}
+          />
+          {fieldError("name") && <p className="field-error">{errors.name}</p>}
         </div>
 
-        {error && (
-          <div
-            className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
-            role="alert"
-          >
-            <span className="block sm:inline">{error}</span>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="email" className="label">
+              Email
+            </label>
+            <IconInput
+              id="email"
+              type="email"
+              icon={<FaEnvelope />}
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={form.email}
+              error={fieldError("email")}
+              onChange={(e) => update("email", e.target.value)}
+              onBlur={() => blur("email")}
+            />
+            {fieldError("email") && <p className="field-error">{errors.email}</p>}
           </div>
-        )}
-
-        {passwordError && (
-          <div
-            className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
-            role="alert"
-          >
-            <span className="block sm:inline">{passwordError}</span>
+          <div>
+            <label htmlFor="phone" className="label">
+              Mobile number
+            </label>
+            <IconInput
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              icon={<FaPhone className="rotate-90" />}
+              autoComplete="tel"
+              placeholder="98765 43210"
+              value={form.phone}
+              error={fieldError("phone")}
+              onChange={(e) => update("phone", e.target.value)}
+              onBlur={() => blur("phone")}
+            />
+            {fieldError("phone") && <p className="field-error">{errors.phone}</p>}
           </div>
-        )}
+        </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="rounded-md shadow-sm">
-            <div className="mb-4">
-              <span className="block text-sm font-medium text-gray-700 mb-1">
-                {"I want to"}
-              </span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup">
-                {[
-                  { value: "farmer", label: "Sell as a Farmer" },
-                  { value: "buyer", label: "Buy as a Buyer" },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={formData.role === option.value}
-                    onClick={() => setFormData({ ...formData, role: option.value })}
-                    className={`py-2 px-3 rounded-lg border text-sm font-semibold transition-colors ${
-                      formData.role === option.value
-                        ? "bg-green-600 border-green-600 text-white"
-                        : "bg-white border-gray-300 text-gray-700 hover:border-green-500"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="password" className="label">
+              Password
+            </label>
+            <PasswordInput
+              id="password"
+              autoComplete="new-password"
+              placeholder="At least 6 characters"
+              value={form.password}
+              error={fieldError("password")}
+              onChange={(e) => update("password", e.target.value)}
+              onBlur={() => blur("password")}
+            />
+            {fieldError("password") && <p className="field-error">{errors.password}</p>}
+          </div>
+          <div>
+            <label htmlFor="confirmPassword" className="label">
+              Confirm password
+            </label>
+            <PasswordInput
+              id="confirmPassword"
+              autoComplete="new-password"
+              placeholder="Repeat password"
+              value={form.confirmPassword}
+              error={fieldError("confirmPassword")}
+              onChange={(e) => update("confirmPassword", e.target.value)}
+              onBlur={() => blur("confirmPassword")}
+            />
+            {fieldError("confirmPassword") && <p className="field-error">{errors.confirmPassword}</p>}
+          </div>
+        </div>
 
-            <div className="mb-4">
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                {"Full Name"}
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaUser className="text-gray-400" />
-                </div>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="form-input pl-10"
-                  placeholder={"Full Name"}
-                />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                {"Email Address"}
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaEnvelope className="text-gray-400" />
-                </div>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="form-input pl-10"
-                  placeholder={"Email Address"}
-                />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                {"Password"}
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaLock className="text-gray-400" />
-                </div>
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="form-input pl-10"
-                  placeholder={"Password"}
-                  minLength="6"
-                />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                {"Confirm Password"}
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaLock className="text-gray-400" />
-                </div>
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="form-input pl-10"
-                  placeholder={"Confirm Password"}
-                  minLength="6"
-                />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold text-green-700">Registering as:</span> Farmer
+        {/* Address is optional: collapsed by default to keep the form short */}
+        <div className="rounded-xl border border-gray-200 dark:border-gray-700">
+          <button
+            type="button"
+            onClick={() => setShowAddress((s) => !s)}
+            className="flex min-h-[48px] w-full items-center justify-between px-4 text-left text-sm font-medium text-gray-700 dark:text-gray-300"
+            aria-expanded={showAddress}
+          >
+            <span>
+              {isFarmer ? "Farm location" : "Delivery address"}{" "}
+              <span className="font-normal text-gray-400">(optional)</span>
+            </span>
+            <FaChevronDown className={`transition-transform duration-300 ${showAddress ? "rotate-180" : ""}`} />
+          </button>
+          <div
+            className={`grid transition-all duration-300 ease-out ${
+              showAddress ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="space-y-3 px-4 pb-4">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {isFarmer ? "Helps buyers know where your produce comes from." : "Used for your orders."} You can
+                  change it later in your profile.
                 </p>
-                <p className="text-xs text-gray-600 mt-1">
-                  Krishi Sahayak is your complete farming assistant - manage products and get AI-powered advice
-                </p>
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label
-                htmlFor="phone"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Phone Number
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaPhone className="text-gray-400" />
-                </div>
+                <LocationDetector onLocationDetected={handleLocationDetected} />
                 <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="form-input pl-10"
-                  placeholder={"Phone Number"}
-                  required
+                  className="input"
+                  placeholder={isFarmer ? "Village / street" : "House no., street"}
+                  autoComplete="street-address"
+                  value={form.address.street}
+                  onChange={(e) => updateAddress("street", e.target.value)}
+                  tabIndex={showAddress ? 0 : -1}
                 />
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Farm Address & Location
-              </label>
-
-              {/* Location Detection Notice */}
-              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <div className="w-5 h-5 text-green-600 mt-0.5">📍</div>
-                  <div>
-                    <p className="text-sm text-green-800 font-medium mb-1">
-                      Location Detection
-                    </p>
-                    <p className="text-xs text-green-700">
-                      Please use the "Detect Location" button to automatically fill your farm address. This helps in better mapping of agricultural areas.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3">
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FaMapMarkerAlt className="text-gray-400" />
-                  </div>
-                  <input
-                    id="street"
-                    name="address.street"
-                    type="text"
-                    value={formData.address.street}
-                    onChange={handleChange}
-                    className="form-input pl-10"
-                    placeholder={"Street address"}
-                  />
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                  <h3 className="text-sm font-medium text-gray-700">
-                    Auto-detect Location
-                  </h3>
-                  <div className="flex-shrink-0">
-                    <LocationDetector
-                      onLocationDetected={handleLocationDetected}
-                      isLoading={loading}
-                      variant="compact"
-                    />
-                  </div>
-                </div>
-
-                {formData.address.coordinates && (
-                  <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-md">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <p className="text-sm text-green-700 font-medium">
-                        ✓ Exact location detected and saved
-                      </p>
-                    </div>
-                    <p className="text-xs text-green-600 mt-1">
-                      Your precise coordinates have been saved for accurate delivery.
-                      The exact coordinates are securely stored and not visible to others.
-                    </p>
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 gap-3">
                   <input
-                    id="city"
-                    name="address.city"
-                    type="text"
-                    value={formData.address.city}
-                    onChange={handleChange}
-                    className="form-input pl-3"
-                    placeholder={"City"}
-                    required
+                    className="input"
+                    placeholder="City / district"
+                    autoComplete="address-level2"
+                    value={form.address.city}
+                    onChange={(e) => updateAddress("city", e.target.value)}
+                    tabIndex={showAddress ? 0 : -1}
                   />
                   <input
-                    id="state"
-                    name="address.state"
-                    type="text"
-                    value={formData.address.state}
-                    onChange={handleChange}
-                    className="form-input pl-3"
-                    placeholder={"State"}
-                    required
+                    className="input"
+                    placeholder="State"
+                    autoComplete="address-level1"
+                    value={form.address.state}
+                    onChange={(e) => updateAddress("state", e.target.value)}
+                    tabIndex={showAddress ? 0 : -1}
                   />
                 </div>
-
                 <input
-                  id="zipCode"
-                  name="address.zipCode"
-                  type="text"
-                  value={formData.address.zipCode}
-                  onChange={handleChange}
-                  className="form-input pl-3"
-                  placeholder={"ZIP / Postal code"}
-                  required
+                  className="input"
+                  placeholder="PIN code"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={6}
+                  value={form.address.zipCode}
+                  onChange={(e) => updateAddress("zipCode", e.target.value.replace(/\D/g, ""))}
+                  tabIndex={showAddress ? 0 : -1}
                 />
               </div>
             </div>
           </div>
+        </div>
 
-          <div>
-            <button
-              type="submit"
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-              disabled={loading}
-            >
-              {loading ? "Creating Account..." : "Create Account"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? (
+            <Spinner className="h-5 w-5 border-2 border-white/40 border-t-white" />
+          ) : isFarmer ? (
+            "Create farmer account"
+          ) : (
+            "Create buyer account"
+          )}
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 

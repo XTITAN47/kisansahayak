@@ -1,447 +1,398 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  getFarmerProducts,
-  deleteProduct,
-} from "../../redux/slices/productSlice";
-import { recordSale } from "../../redux/slices/saleSlice";
-import Loader from "../../components/Loader";
-import {
-  FaPlus,
-  FaEdit,
-  FaTrash,
-  FaSearch,
-  FaBox,
-  FaMoneyBillWave,
-  FaCalendar,
-} from "react-icons/fa";
-import { filterValidImageUrls } from "../../utils/imageCleanup";
-import { isValidObjectId } from "../../utils/objectId";
-import { getCategoryName } from "../../utils/farmingCategories";
 import { toast } from "react-toastify";
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaCashRegister, FaLeaf, FaTimes } from "react-icons/fa";
+import { getFarmerProducts, deleteProduct } from "../../redux/slices/productSlice";
+import { recordSale } from "../../redux/slices/saleSlice";
+import { getCategoryById } from "../../utils/farmingCategories";
+import { formatINR, formatQty } from "../../utils/format";
+import Modal from "../../components/ui/Modal";
+import QuantityInput from "../../components/ui/QuantityInput";
+import EmptyState from "../../components/ui/EmptyState";
+import { Spinner } from "../../components/Loader";
+
+const LOW_STOCK = 5;
+const today = () => new Date().toISOString().split("T")[0];
+
+const StockBadge = ({ product }) => {
+  const q = product.quantityAvailable;
+  const cls = q === 0 ? "badge-red" : q <= LOW_STOCK ? "badge-orange" : "badge-green";
+  return <span className={`badge ${cls}`}>{q === 0 ? "Sold out" : `${formatQty(q)} ${product.unit}`}</span>;
+};
+
+const CategoryIcon = ({ product, className = "h-11 w-11 text-2xl" }) => {
+  const cat = getCategoryById(product.category?._id || product.category);
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-green-50 dark:bg-gray-800 ${className}`} aria-hidden="true">
+      {cat?.icon || "🌱"}
+    </span>
+  );
+};
+
+const Actions = ({ product, onSell, onDelete, compact }) => (
+  <div className={`flex items-center gap-2 ${compact ? "" : "justify-end"}`}>
+    <button
+      onClick={() => onSell(product)}
+      disabled={product.quantityAvailable === 0}
+      className={`btn btn-primary ${compact ? "flex-1" : "btn-sm"}`}
+    >
+      <FaCashRegister /> Sold
+    </button>
+    <Link
+      to={`/farmer/products/edit/${product._id}`}
+      className="btn-icon border border-gray-200 text-blue-600 hover:bg-blue-50 dark:border-gray-700 dark:text-blue-400 dark:hover:bg-blue-950/40"
+      aria-label={`Edit ${product.name}`}
+      title="Edit"
+    >
+      <FaEdit />
+    </Link>
+    <button
+      onClick={() => onDelete(product)}
+      className="btn-icon border border-gray-200 text-red-600 hover:bg-red-50 dark:border-gray-700 dark:text-red-400 dark:hover:bg-red-950/40"
+      aria-label={`Delete ${product.name}`}
+      title="Delete"
+    >
+      <FaTrash />
+    </button>
+  </div>
+);
 
 const ProductsPage = () => {
   const dispatch = useDispatch();
   const { farmerProducts = [], loading } = useSelector((state) => state.products);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filteredProducts, setFilteredProducts] = useState([]);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [productToDelete, setProductToDelete] = useState(null);
-  const [showSaleModal, setShowSaleModal] = useState(false);
-  const [productToSell, setProductToSell] = useState(null);
-  const [saleQuantity, setSaleQuantity] = useState("");
-  const [saleDate, setSaleDate] = useState("");
-  const [dataFetched, setDataFetched] = useState(false);
+  const [fetched, setFetched] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
 
-  // Fetch data only once on component mount
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [toSell, setToSell] = useState(null);
+  const [saleQty, setSaleQty] = useState("");
+  const [saleDate, setSaleDate] = useState(today());
+  const [selling, setSelling] = useState(false);
+
   useEffect(() => {
-    let mounted = true;
+    dispatch(getFarmerProducts()).finally(() => setFetched(true));
+  }, [dispatch]);
 
-    if (!dataFetched) {
-      dispatch(getFarmerProducts())
-        .then(() => {
-          if (mounted) {
-            setDataFetched(true);
-          }
-        })
-        .catch((error) => {
-          console.error('Error fetching farmer products:', error);
-          if (mounted) {
-            setDataFetched(true);
-          }
-        });
-    }
+  const counts = useMemo(
+    () => ({
+      all: farmerProducts.length,
+      inStock: farmerProducts.filter((p) => p.quantityAvailable > LOW_STOCK).length,
+      low: farmerProducts.filter((p) => p.quantityAvailable > 0 && p.quantityAvailable <= LOW_STOCK).length,
+      out: farmerProducts.filter((p) => p.quantityAvailable === 0).length,
+    }),
+    [farmerProducts]
+  );
 
-    // Cleanup function
-    return () => {
-      mounted = false;
-    };
-  }, [dispatch, dataFetched]);
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const match = {
+      all: () => true,
+      inStock: (p) => p.quantityAvailable > LOW_STOCK,
+      low: (p) => p.quantityAvailable > 0 && p.quantityAvailable <= LOW_STOCK,
+      out: (p) => p.quantityAvailable === 0,
+    }[filter];
+    return farmerProducts.filter((p) => match(p) && (!term || p.name.toLowerCase().includes(term)));
+  }, [farmerProducts, search, filter]);
 
-  // Filter products only when searchTerm or farmerProducts changes
-  useEffect(() => {
-    if (Array.isArray(farmerProducts)) {
-      setFilteredProducts(
-        farmerProducts.filter((product) =>
-          product.name.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      );
-    } else {
-      setFilteredProducts([]);
-    }
-  }, [farmerProducts, searchTerm]);
-
-  const handleSearchChange = (e) => {
-    setSearchTerm(e.target.value);
+  const openSell = (product) => {
+    setToSell(product);
+    setSaleQty("1");
+    setSaleDate(today());
   };
 
-  const handleDeleteClick = (product) => {
-    setProductToDelete(product);
-    setShowDeleteModal(true);
-  };
-  const confirmDelete = () => {
-    if (productToDelete && isValidObjectId(productToDelete._id)) {
-      dispatch(deleteProduct(productToDelete._id))
-        .unwrap()
-        .then(() => {
-          setShowDeleteModal(false);
-          setProductToDelete(null);
-        })
-        .catch((error) => {
-          console.error('Error deleting product:', error);
-          // Error already handled by Redux reducer
-          setShowDeleteModal(false);
-          setProductToDelete(null);
-        });
-    } else {
-      setShowDeleteModal(false);
-      setProductToDelete(null);
+  const qty = parseFloat(saleQty);
+  const qtyValid = Boolean(toSell) && Number.isFinite(qty) && qty > 0 && qty <= toSell.quantityAvailable;
+
+  const confirmSale = async () => {
+    if (!qtyValid || !saleDate) return;
+    setSelling(true);
+    try {
+      const res = await dispatch(recordSale({ productId: toSell._id, quantitySold: qty, saleDate })).unwrap();
+      toast.success(`Sale recorded · ${formatINR(res.sale.totalRevenue)}`);
+      setToSell(null);
+      dispatch(getFarmerProducts());
+    } catch (error) {
+      toast.error(error || "Failed to record sale");
+    } finally {
+      setSelling(false);
     }
   };
 
-  const handleSaleClick = (product) => {
-    setProductToSell(product);
-    setSaleQuantity("");
-    // Set default date to today
-    const today = new Date().toISOString().split('T')[0];
-    setSaleDate(today);
-    setShowSaleModal(true);
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await dispatch(deleteProduct(toDelete._id)).unwrap();
+    } catch {
+      /* toast shown by the slice */
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
+    }
   };
 
-  const confirmSale = () => {
-    if (!productToSell || !saleQuantity) {
-      toast.error("Please enter a valid quantity");
-      return;
-    }
+  const FILTERS = [
+    { id: "all", label: "All" },
+    { id: "inStock", label: "In stock" },
+    { id: "low", label: "Low stock" },
+    { id: "out", label: "Sold out" },
+  ];
 
-    if (!saleDate) {
-      toast.error("Please select a sale date");
-      return;
-    }
-
-    const quantity = parseFloat(saleQuantity);
-    
-    if (quantity <= 0) {
-      toast.error("Quantity must be greater than 0");
-      return;
-    }
-
-    if (quantity > productToSell.quantityAvailable) {
-      toast.error(`Only ${productToSell.quantityAvailable} ${productToSell.unit} available`);
-      return;
-    }
-
-    dispatch(recordSale({
-      productId: productToSell._id,
-      quantitySold: quantity,
-      saleDate: saleDate
-    }))
-      .unwrap()
-      .then((response) => {
-        toast.success(`Sale recorded! Revenue: ₹${response.sale.totalRevenue.toFixed(2)}`);
-        setShowSaleModal(false);
-        setProductToSell(null);
-        setSaleQuantity("");
-        setSaleDate("");
-        // Refresh products to show updated quantity
-        dispatch(getFarmerProducts());
-      })
-      .catch((error) => {
-        toast.error(error || "Failed to record sale");
-      });
-  };
-
-  // Only show loader on initial load
-  if (loading && !dataFetched && farmerProducts.length === 0) {
-    return <Loader />;
-  }
+  const firstLoad = !fetched && loading && farmerProducts.length === 0;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+    <div className="page">
+      <div className="mb-5 flex items-end justify-between gap-4 animate-fade-up">
         <div>
-          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">My Products</h1>
-          <p className="text-gray-600 dark:text-gray-300">Manage your product inventory</p>
+          <h1 className="page-title">My products</h1>
+          <p className="page-subtitle">Update stock, record sales and edit listings.</p>
         </div>
-        <Link
-          to="/farmer/products/add"
-          className="mt-4 md:mt-0 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all flex items-center space-x-2"
-        >
-          <FaPlus />
-          <span>Add New Product</span>
+        <Link to="/farmer/products/add" className="btn btn-primary shrink-0">
+          <FaPlus /> <span className="hidden xs:inline">Add product</span>
         </Link>
       </div>
 
-      <div className="mb-8">
+      {/* Search + filters */}
+      <div className="mb-5 space-y-3">
         <div className="relative max-w-md">
+          <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
-            type="text"
-            value={searchTerm}
-            onChange={handleSearchChange}
-            placeholder="Search products..."
-            className="w-full px-4 py-2 pl-10 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 focus:border-transparent"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search your products"
+            className="input pl-11 pr-10"
+            aria-label="Search products"
           />
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <FaSearch className="text-gray-400 dark:text-gray-500" />
-          </div>
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-gray-400"
+              aria-label="Clear search"
+            >
+              <FaTimes />
+            </button>
+          )}
+        </div>
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              className={`chip ${filter === f.id ? "chip-active" : ""}`}
+              aria-pressed={filter === f.id}
+            >
+              {f.label}
+              <span className={`rounded-full px-1.5 text-xs ${filter === f.id ? "bg-white/20" : "bg-gray-100 dark:bg-gray-800"}`}>
+                {counts[f.id]}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {filteredProducts.length > 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-lg border border-gray-200 dark:border-gray-700">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900">
+      {firstLoad ? (
+        <div className="space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-28 md:h-16" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={farmerProducts.length ? "🔍" : "🧺"}
+          title={farmerProducts.length ? "No products match" : "No products yet"}
+          description={
+            farmerProducts.length
+              ? "Try another search or filter."
+              : "List your first product and it will appear in the marketplace."
+          }
+          action={
+            farmerProducts.length ? (
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("all");
+                }}
+              >
+                Show all
+              </button>
+            ) : (
+              <Link to="/farmer/products/add" className="btn btn-primary">
+                <FaPlus /> Add product
+              </Link>
+            )
+          }
+        />
+      ) : (
+        <>
+          {/* Phones & tablets: cards */}
+          <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
+            {visible.map((product, i) => (
+              <li
+                key={product._id}
+                className="card p-4 animate-fade-up"
+                style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+              >
+                <div className="flex items-start gap-3">
+                  <CategoryIcon product={product} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold leading-snug text-gray-900 dark:text-white">{product.name}</p>
+                      {product.isOrganic && <FaLeaf className="mt-1 shrink-0 text-green-500" title="Organic" />}
+                    </div>
+                    <p className="text-sm font-semibold text-green-600 dark:text-green-400">
+                      {formatINR(product.price)}
+                      <span className="font-normal text-gray-500"> / {product.unit}</span>
+                    </p>
+                  </div>
+                  <StockBadge product={product} />
+                </div>
+                <div className="mt-4">
+                  <Actions product={product} onSell={openSell} onDelete={setToDelete} compact />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop: table */}
+          <div className="card hidden overflow-hidden lg:block">
+            <table className="w-full text-sm">
+              <thead className="table-head">
                 <tr>
-                  <th className="text-left px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Product
-                  </th>
-                  <th className="text-center px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Price
-                  </th>
-                  <th className="text-center px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Quantity
-                  </th>
-                  <th className="text-center px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Category
-                  </th>
-                  <th className="text-center px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="text-right px-6 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
+                  <th className="px-5 py-3">Product</th>
+                  <th className="px-5 py-3">Category</th>
+                  <th className="px-5 py-3 text-right">Price</th>
+                  <th className="px-5 py-3 text-right">Stock</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredProducts.map((product) => (
-                  <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">                      <div className="flex items-center">
-                      <div className="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden mr-3">
-                        {(() => {
-                          const validImages = filterValidImageUrls(product.images);
-                          return validImages && validImages.length > 0 ? (
-                            <img
-                              src={validImages[0] || "/placeholder.svg"}
-                              alt={product.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <FaBox className="text-green-500" />
-                            </div>
-                          );
-                        })()}
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900 dark:text-white">
-                          {product.name}
-                        </div>
-                        {product.description && (
-                          <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-xs">
-                            {product.description.substring(0, 50)}
-                            {product.description.length > 50 ? "..." : ""}
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {visible.map((product) => {
+                  const cat = getCategoryById(product.category?._id || product.category);
+                  return (
+                    <tr key={product._id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <CategoryIcon product={product} className="h-10 w-10 text-xl" />
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-white">
+                              {product.name}
+                              {product.isOrganic && <FaLeaf className="text-green-500" title="Organic" />}
+                            </p>
+                            {product.description && (
+                              <p className="max-w-xs truncate text-xs text-gray-500 dark:text-gray-400">{product.description}</p>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm font-semibold text-green-600 dark:text-green-400">
-                        ₨{product.price.toFixed(2)} / {product.unit}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div
-                        className={`text-sm font-bold ${product.quantityAvailable === 0
-                          ? "text-red-600 dark:text-red-400"
-                          : product.quantityAvailable < 5
-                            ? "text-orange-600 dark:text-orange-400"
-                            : "text-blue-600 dark:text-blue-400"
-                          }`}
-                      >
-                        {product.quantityAvailable} {product.unit}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="text-sm text-gray-900 dark:text-gray-100 font-medium">
-                        {getCategoryName(product.category?._id || product.category) || "General"}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span
-                        className={`px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full ${product.isActive
-                          ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300"
-                          : "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300"
-                          }`}
-                      >
-                        {product.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex justify-end space-x-2">
-                        <button
-                          onClick={() => handleSaleClick(product)}
-                          className="px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg shadow-md hover:shadow-lg transition-all flex items-center space-x-2 font-semibold disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed"
-                          title="Record Sale"
-                          disabled={product.quantityAvailable === 0}
-                        >
-                          <FaMoneyBillWave />
-                          <span>SOLD</span>
-                        </button>
-                        <Link
-                          to={`/farmer/products/edit/${product._id}`}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 flex items-center text-xl p-2"
-                          title="Edit"
-                        >
-                          <FaEdit />
-                        </Link>
-                        <button
-                          onClick={() => handleDeleteClick(product)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-xl p-2"
-                          title="Delete"
-                        >
-                          <FaTrash />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-gray-600 dark:text-gray-300">{cat?.name || "Other"}</td>
+                      <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-gray-900 dark:text-white">
+                        {formatINR(product.price)} <span className="font-normal text-gray-500">/ {product.unit}</span>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <StockBadge product={product} />
+                      </td>
+                      <td className="px-5 py-3">
+                        <Actions product={product} onSell={openSell} onDelete={setToDelete} />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-      ) : (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
-          <FaBox className="text-green-500 dark:text-green-400 text-5xl mx-auto mb-4" />
-          <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">No Products Found</h3>
-          <p className="text-gray-600 dark:text-gray-300 mb-6">
-            {searchTerm
-              ? "No products match your search criteria."
-              : "You haven't added any products yet."}
-          </p>
-          <Link to="/farmer/products/add" className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all inline-block">
-            Add Your First Product
-          </Link>
-        </div>
+        </>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full shadow-2xl border border-gray-200 dark:border-gray-700 animate-fade-in">
-            <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Confirm Delete</h3>
-            <p className="mb-6 text-gray-700 dark:text-gray-300">
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-red-600 dark:text-red-400">{productToDelete?.name}</span>? This
-              action cannot be undone.
-            </p>
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="px-6 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDelete}
-                className="px-6 py-2 bg-red-600 dark:bg-red-500 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-600 font-medium shadow-md hover:shadow-lg transition-all"
-              >
-                Delete
-              </button>
+      {/* Record sale */}
+      <Modal
+        open={Boolean(toSell)}
+        onClose={() => !selling && setToSell(null)}
+        dismissible={!selling}
+        title="Record a sale"
+        description={toSell ? `${toSell.name} · ${formatINR(toSell.price)} / ${toSell.unit}` : ""}
+        footer={
+          <div className="flex gap-3">
+            <button onClick={() => setToSell(null)} disabled={selling} className="btn btn-secondary flex-1">
+              Cancel
+            </button>
+            <button onClick={confirmSale} disabled={!qtyValid || !saleDate || selling} className="btn btn-primary flex-1">
+              {selling ? <Spinner className="h-5 w-5 border-2 border-white/40 border-t-white" /> : "Record sale"}
+            </button>
+          </div>
+        }
+      >
+        {toSell && (
+          <div className="space-y-4">
+            <div>
+              <label className="label" htmlFor="sale-qty">
+                Quantity sold ({toSell.unit})
+              </label>
+              <QuantityInput
+                id="sale-qty"
+                value={saleQty}
+                onChange={setSaleQty}
+                min={0}
+                max={toSell.quantityAvailable}
+                unit={toSell.unit}
+                invalid={saleQty !== "" && !qtyValid}
+              />
+              <p className={saleQty !== "" && !qtyValid ? "field-error" : "field-hint"}>
+                {formatQty(toSell.quantityAvailable)} {toSell.unit} in stock
+              </p>
+            </div>
+            <div>
+              <label className="label" htmlFor="sale-date">
+                Sale date
+              </label>
+              <input
+                id="sale-date"
+                type="date"
+                className="input"
+                value={saleDate}
+                max={today()}
+                onChange={(e) => setSaleDate(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-green-50 p-4 dark:bg-green-950/40">
+              <span className="text-gray-700 dark:text-gray-300">Revenue</span>
+              <span key={qtyValid ? qty : 0} className="text-2xl font-bold text-green-600 animate-pop dark:text-green-400">
+                {formatINR(qtyValid ? qty * toSell.price : 0)}
+              </span>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
-      {/* Sale Modal */}
-      {showSaleModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full shadow-2xl border border-gray-200 dark:border-gray-700 animate-fade-in">
-            <h3 className="text-xl font-bold mb-4 flex items-center text-gray-900 dark:text-white">
-              <FaMoneyBillWave className="text-green-600 dark:text-green-400 mr-2 text-2xl" />
-              Record Sale
-            </h3>
-            
-            <div className="mb-6">
-              <div className="mb-4 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
-                <p className="text-gray-700 dark:text-gray-300 mb-2">
-                  <span className="font-semibold">Product:</span> <span className="text-gray-900 dark:text-white">{productToSell?.name}</span>
-                </p>
-                <p className="text-gray-700 dark:text-gray-300 mb-2">
-                  <span className="font-semibold">Price per {productToSell?.unit}:</span> <span className="text-green-600 dark:text-green-400 font-bold">₹{productToSell?.price.toFixed(2)}</span>
-                </p>
-                <p className="text-gray-700 dark:text-gray-300">
-                  <span className="font-semibold">Available:</span> <span className="text-blue-600 dark:text-blue-400 font-bold">{productToSell?.quantityAvailable} {productToSell?.unit}</span>
-                </p>
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">
-                  Quantity Sold ({productToSell?.unit})
-                </label>
-                <input
-                  type="number"
-                  value={saleQuantity}
-                  onChange={(e) => setSaleQuantity(e.target.value)}
-                  placeholder="Enter quantity sold"
-                  min="0"
-                  max={productToSell?.quantityAvailable}
-                  step="0.1"
-                  className="w-full px-4 py-2 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400"
-                />
-              </div>
-
-              <div>
-                <label className="flex items-center text-gray-700 dark:text-gray-300 font-semibold mb-2">
-                  <FaCalendar className="mr-2 text-green-600 dark:text-green-400" />
-                  Sale Date
-                </label>
-                <input
-                  type="date"
-                  value={saleDate}
-                  onChange={(e) => setSaleDate(e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
-                  required
-                  className="w-full px-4 py-2 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400"
-                />
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Select the date when this product was sold (defaults to today)
-                </p>
-              </div>
-
-              {saleQuantity && (
-                <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/30 rounded-lg border-2 border-green-200 dark:border-green-700">
-                  <p className="text-green-800 dark:text-green-300 font-bold text-lg">
-                    Total Revenue: <span className="text-2xl">₹{(parseFloat(saleQuantity) * productToSell?.price).toFixed(2)}</span>
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => {
-                  setShowSaleModal(false);
-                  setProductToSell(null);
-                  setSaleQuantity("");
-                  setSaleDate("");
-                }}
-                className="px-6 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmSale}
-                className="px-6 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-lg font-semibold shadow-md hover:shadow-lg transition-all"
-              >
-                Record Sale
-              </button>
-            </div>
+      {/* Delete */}
+      <Modal
+        open={Boolean(toDelete)}
+        onClose={() => !deleting && setToDelete(null)}
+        dismissible={!deleting}
+        size="sm"
+        title="Delete product?"
+        footer={
+          <div className="flex gap-3">
+            <button onClick={() => setToDelete(null)} disabled={deleting} className="btn btn-secondary flex-1">
+              Cancel
+            </button>
+            <button onClick={confirmDelete} disabled={deleting} className="btn btn-danger flex-1">
+              {deleting ? <Spinner className="h-5 w-5 border-2 border-white/40 border-t-white" /> : "Delete"}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-gray-600 dark:text-gray-300">
+          <span className="font-semibold text-gray-900 dark:text-white">{toDelete?.name}</span> will be removed from the
+          marketplace. Past sales stay in your revenue history. This can’t be undone.
+        </p>
+      </Modal>
     </div>
   );
 };
