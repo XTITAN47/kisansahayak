@@ -352,7 +352,7 @@ const RevenuePage = () => {
                     <Legend 
                       verticalAlign="bottom" 
                       height={36}
-                      formatter={(value, entry) => `${value}`}
+                      formatter={(value) => `${value}`}
                     />
                   </PieChart>
                 </ResponsiveContainer>

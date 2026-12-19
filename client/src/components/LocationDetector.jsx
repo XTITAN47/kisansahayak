@@ -58,7 +58,7 @@ const LocationDetector = ({ onLocationDetected, isLoading = false, variant = 'bu
                         lng: longitude
                     })
                 });
-            } catch (fetchError) {
+            } catch {
                 throw new Error('Network error: Unable to connect to the server. Please check your internet connection.');
             }
 
@@ -66,7 +66,7 @@ const LocationDetector = ({ onLocationDetected, isLoading = false, variant = 'bu
                 let errorData;
                 try {
                     errorData = await response.json();
-                } catch (jsonError) {
+                } catch {
                     throw new Error(`Server error: ${response.status} ${response.statusText}`);
                 }
                 throw new Error(errorData.message || 'Failed to get address from coordinates');

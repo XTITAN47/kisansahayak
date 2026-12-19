@@ -1,12 +1,10 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import Loader from "../components/Loader";
 import { FaLeaf, FaRobot, FaChartLine, FaUsers } from "react-icons/fa";
 
 const HomePage = () => {
-  const dispatch = useDispatch();
   const { t } = useTranslation();
   const { isAuthenticated, user, loading } = useSelector((state) => state.auth);
 
