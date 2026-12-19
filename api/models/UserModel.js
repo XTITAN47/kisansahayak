@@ -12,16 +12,31 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [true, "Please add an email"],
       unique: true,
-      match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
-        "Please add a valid email",
-      ],
+      lowercase: true,
+      trim: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Please add a valid email"],
     },
+    // Not required for accounts created with Google sign-in
     password: {
       type: String,
-      required: [true, "Please add a password"],
+      required: [
+        function () {
+          return !this.googleId;
+        },
+        "Please add a password",
+      ],
       minlength: 6,
       select: false,
+    },
+    // Google account id ("sub" claim) for users who sign in with Google
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
+    avatar: {
+      type: String,
     },
     role: {
       type: String,
@@ -79,7 +94,7 @@ const UserSchema = new mongoose.Schema(
 
 // Encrypt password using bcrypt
 UserSchema.pre("save", async function () {
-  if (!this.isModified("password")) {
+  if (!this.isModified("password") || !this.password) {
     return;
   }
 
@@ -89,6 +104,8 @@ UserSchema.pre("save", async function () {
 
 // Match user entered password to hashed password in database
 UserSchema.methods.matchPassword = async function (enteredPassword) {
+  // Google-only accounts have no password
+  if (!this.password || typeof enteredPassword !== "string") return false;
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
