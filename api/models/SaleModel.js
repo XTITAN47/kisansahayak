@@ -12,6 +12,16 @@ const saleSchema = new mongoose.Schema({
         ref: 'Product',
         required: true
     },
+    // Set when a buyer purchased through the marketplace; empty when the
+    // farmer recorded the sale manually.
+    buyer: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        index: true
+    },
+    buyerName: {
+        type: String
+    },
     productName: {
         type: String,
         required: true

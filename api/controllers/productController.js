@@ -54,7 +54,7 @@ exports.getAllProducts = async (req, res) => {
     query.isActive = true;
 
     const products = await Product.find(query)
-      .populate("farmer", "name");
+      .populate("farmer", "name address.city address.state");
 
     res.json({
       success: true,
@@ -78,7 +78,7 @@ exports.getProduct = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid product ID" });
     }
     const product = await Product.findById(req.params.id)
-      .populate("farmer", "name");
+      .populate("farmer", "name address.city address.state");
 
     if (!product) {
       return res

@@ -12,7 +12,24 @@ const generateToken = (id) => {
 // @access  Public
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, role, phone, address } = req.body;
+    const { name, email, password, phone, address } = req.body;
+
+    // Public sign-up may only create farmers or buyers. Admins are created
+    // with `npm run make-admin`, never through this endpoint.
+    const role = req.body.role === "buyer" ? "buyer" : "farmer";
+
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Email and password are required" });
+    }
+
+    // Check if phone number is provided
+    if (!phone) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Phone number is required" });
+    }
 
     // Check if email is already in use
     const emailExists = await User.findOne({ email });
@@ -28,13 +45,6 @@ exports.register = async (req, res) => {
       return res
         .status(400)
         .json({ success: false, message: "Phone number is already in use" });
-    }
-
-    // Check if phone number is provided
-    if (!phone) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Phone number is required" });
     }
 
     const user = await User.create({

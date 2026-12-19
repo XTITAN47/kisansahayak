@@ -52,6 +52,17 @@ exports.isAdmin = (req, res, next) => {
   }
 };
 
+// Middleware to check if user is buyer
+exports.isBuyer = (req, res, next) => {
+  if (req.user && req.user.role === "buyer") {
+    next();
+  } else {
+    return res
+      .status(403)
+      .json({ success: false, message: "Only buyers can purchase products" });
+  }
+};
+
 // Middleware to check if user is farmer
 exports.isFarmer = (req, res, next) => {
   if (req.user && req.user.role === "farmer") {
