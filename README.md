@@ -198,15 +198,3 @@ We welcome contributions to improve the Krishi Sahayak platform! Whether it's bu
 
 ---
 
-## 📧 Contact
-
-For questions, feedback, or collaboration opportunities:
-
-**Email:** [adityajolly16@gmail.com](mailto:adityajolly16@gmail.com)
-
-**GitHub:** [AdityaJollyy](https://github.com/AdityaJollyy)
-
----
-
-> **Built with ❤️ for Indian Agriculture**  
-> _Empowering farmers, connecting communities, and promoting sustainable agriculture through technology_
