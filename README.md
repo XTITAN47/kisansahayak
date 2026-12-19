@@ -44,9 +44,10 @@ Empowering every farmer with intelligent technology, fostering agricultural grow
 
 ### 🔐 **Security**
 
-- **JWT Security** — Secure token-based authentication with role-based access control
-- **Password Encryption** — Industry-standard bcrypt hashing for user credentials
-- **Protected Routes** — Role-based access control for farmers and admins
+- **Google Sign-In (OAuth 2.0 / OpenID Connect)** — "Continue with Google" as the main sign-in; email/phone + password kept as a fallback
+- **Signed session tokens** — after sign-in the API issues its own JWT; role-based access for farmers, buyers and admins
+- **Password Encryption** — bcrypt hashing; Google-only accounts can add a password later from their profile
+- **Hardened API** — Helmet headers, CORS allow-list, rate limiting on auth routes, no private contact details on public endpoints
 
 ### 🌍 **Location Intelligence**
 
@@ -151,18 +152,83 @@ Kisaan/
 
 ### Quick Setup
 
-Before setting up the project, please read the following documentation files:
+```bash
+# API
+cd api
+cp .env.example .env        # fill in MONGO_URI, JWT_SECRET, GOOGLE_CLIENT_ID, GEMINI_API_KEY
+npm install
+npm run dev                 # http://localhost:5000
 
-📋 **Required Reading:**
+# Client (second terminal)
+cd client
+cp .env.example .env        # set VITE_GOOGLE_CLIENT_ID
+npm install
+npm run dev                 # http://localhost:5173
+```
 
-1. **[Setup Instructions](./docs/setup-instructions.md)** - Complete installation and configuration guide
-2. **[MongoDB Setup](./docs/mongodb-setup-instructions.md)** - Database configuration and mock data seeding
+Make an account an admin with `npm run make-admin -- you@example.com` (inside `api/`).
 
-### Key Configuration Notes
+### Google Sign-In setup
 
-- **Database**: Can use local MongoDB or MongoDB Atlas (recommended)
-- **AI Features**: Requires Google Gemini API key for full AI assistant functionality
-- **Image Upload**: Requires Cloudinary configuration for product image storage
+1. Open [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials).
+2. Configure the OAuth consent screen (External, app name, support email).
+3. **Create credentials → OAuth client ID → Web application.**
+4. Under **Authorized JavaScript origins** add `http://localhost:5173` and your production URL
+   (for example `https://your-app.vercel.app`). No redirect URI is needed.
+5. Put the client ID in **both** `api/.env` (`GOOGLE_CLIENT_ID`) and `client/.env` (`VITE_GOOGLE_CLIENT_ID`).
+
+If no client ID is set, the Google button is hidden and email/password sign-in still works.
+
+### Deploying (API on Render, client on Vercel)
+
+**API → Render.** Easiest: Dashboard → **New → Blueprint** and pick this repo; `render.yaml` sets everything up.
+For an existing Web Service use **Root Directory** `api`, **Build** `npm ci --omit=dev`, **Start** `npm start`,
+**Health check** `/api/health`. (Running from the repo root also works: the root `package.json` installs and
+starts the API.)
+
+| Variable | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `MONGO_URI` | MongoDB **Atlas** connection string; in Atlas → Network Access allow `0.0.0.0/0` |
+| `JWT_SECRET` | long random string |
+| `JWT_EXPIRE` | e.g. `30d` |
+| `CLIENT_URLS` | your Vercel URL(s), comma separated; `*` allowed for previews, e.g. `https://kisansahayak.vercel.app,https://kisansahayak-*.vercel.app` |
+| `GOOGLE_CLIENT_ID` | optional, enables Google sign-in |
+| `GEMINI_API_KEY` | optional, enables the AI assistant |
+
+Check it at `https://<your-service>.onrender.com/api/health`.
+
+**Client → Vercel.** Import the repo, set **Root Directory** to `client` (framework: Vite). Deploying from the repo
+root also works thanks to the root `vercel.json`.
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | your Render URL, e.g. `https://kisansahayak-api.onrender.com` (no trailing slash) |
+| `VITE_GOOGLE_CLIENT_ID` | same client ID as the API (optional) |
+
+Redeploy the client after changing these: Vite bakes them in at build time.
+Free Render instances sleep when idle; the first request after a nap can take up to a minute.
+
+---|---|
+| `NODE_ENV` | `production` |
+| `MONGO_URI` | MongoDB Atlas connection string (allow `0.0.0.0/0` in Atlas network access) |
+| `JWT_SECRET` | long random string |
+| `JWT_EXPIRE` | e.g. `30d` |
+| `GOOGLE_CLIENT_ID` | from the step above |
+| `CLIENT_URLS` | comma-separated client origins, e.g. `https://your-app.vercel.app` |
+| `GEMINI_API_KEY` | for the AI assistant |
+| `CLOUDINARY_*` | only if you use image uploads |
+
+Check it at `https://<api-domain>/api/health`.
+
+**Client (`client/` as the root directory, framework preset Vite)**
+
+| Variable | Value |
+|---|---|
+| `VITE_GOOGLE_CLIENT_ID` | same client ID |
+| `VITE_API_URL` | leave empty: `client/vercel.json` proxies `/api/*` to the API project |
+
+Update the `destination` in `client/vercel.json` if your API project has a different domain.
 
 ---
 

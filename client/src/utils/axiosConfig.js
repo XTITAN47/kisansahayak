@@ -1,33 +1,37 @@
-import axios from 'axios';
+import axios from "axios";
 
-// Get the API URL from environment variables or use a default
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Where the API lives.
+//  - Development: http://localhost:5000 (or VITE_API_URL if set)
+//  - Production: VITE_API_URL, e.g. https://kisansahayak-api.onrender.com
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_BACKEND_URL ||
+  (import.meta.env.DEV ? "http://localhost:5000" : "")
+).replace(/\/+$/, "");
 
-// Create an axios instance with a base URL
+if (import.meta.env.PROD && !API_URL) {
+  console.error("VITE_API_URL is not set: API requests will fail. Set it in your hosting provider's environment variables.");
+}
+
 const axiosInstance = axios.create({
-    baseURL: API_URL,
+  baseURL: API_URL,
+  // Free Render instances can take ~50s to wake up after idling
+  timeout: 60000,
 });
 
-// Add a request interceptor to include the token in all requests
-axiosInstance.interceptors.request.use(
-    (config) => {
-        const token = localStorage.getItem('token');
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => {
-        return Promise.reject(error);
-    }
-);
+// Wake a sleeping API as soon as the app loads so the first real request is fast
+if (import.meta.env.PROD && API_URL) {
+  fetch(`${API_URL}/api/health`, { mode: "cors" }).catch(() => {});
+}
 
-// Add response interceptor for error handling
-axiosInstance.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        return Promise.reject(error);
-    }
-);
+// Attach the session token to every request
+axiosInstance.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
+export const API_BASE_URL = API_URL;
 export default axiosInstance;
