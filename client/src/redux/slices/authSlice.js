@@ -164,6 +164,12 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    setUserPreferredLanguage: (state, action) => {
+      if (state.user) {
+        state.user.preferredLanguage = action.payload;
+        localStorage.setItem("user", JSON.stringify(state.user));
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -245,6 +251,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError } = authSlice.actions;
+export const { clearError, setUserPreferredLanguage } = authSlice.actions;
 
 export default authSlice.reducer;

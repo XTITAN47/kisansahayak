@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../redux/slices/languageSlice';
+import { setUserPreferredLanguage } from '../redux/slices/authSlice';
 import axiosInstance from '../utils/axiosConfig';
 
 /**
@@ -13,37 +14,43 @@ export const useLanguageSync = () => {
     const { i18n } = useTranslation();
     const dispatch = useDispatch();
 
-    // Sync user's preferred language on login
+    // Remember the last language we saw, so we only save to the backend when
+    // the language is actually changed (not when a user logs in / reloads,
+    // which would overwrite their saved preference with the device language).
+    const previousLanguage = useRef(currentLanguage);
+
+    // Apply the user's saved language when they log in or their profile loads
     useEffect(() => {
-        if (user?.preferredLanguage && user.preferredLanguage !== currentLanguage) {
-            dispatch(setLanguage(user.preferredLanguage));
-            i18n.changeLanguage(user.preferredLanguage);
+        const preferred = user?.preferredLanguage;
+        if (preferred && preferred !== currentLanguage) {
+            dispatch(setLanguage(preferred));
+            i18n.changeLanguage(preferred);
         }
+        // Only react to the saved preference changing, not to local switches
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.preferredLanguage, dispatch, i18n]);
 
-    // Update backend when language changes (only for logged-in users)
+    // Save to the backend when a logged-in user switches language
     useEffect(() => {
-        const updateUserLanguage = async () => {
-            if (user && currentLanguage && currentLanguage !== user.preferredLanguage) {
-                try {
-                    await axiosInstance.put('/api/users/language', {
-                        language: currentLanguage
-                    });
+        const languageChanged = previousLanguage.current !== currentLanguage;
+        previousLanguage.current = currentLanguage;
 
-                    // Update the user object in localStorage
-                    const updatedUser = { ...user, preferredLanguage: currentLanguage };
-                    localStorage.setItem('user', JSON.stringify(updatedUser));
-                } catch (error) {
-                    console.error('Failed to update preferred language:', error);
-                }
-            }
-        };
-
-        // Only update if user is logged in and language has actually changed
-        if (user && currentLanguage) {
-            updateUserLanguage();
+        if (
+            !languageChanged ||
+            !user ||
+            !currentLanguage ||
+            currentLanguage === user.preferredLanguage
+        ) {
+            return;
         }
-    }, [currentLanguage, user]);
+
+        axiosInstance
+            .put('/api/users/language', { language: currentLanguage })
+            .then(() => dispatch(setUserPreferredLanguage(currentLanguage)))
+            .catch((error) => {
+                console.error('Failed to update preferred language:', error);
+            });
+    }, [currentLanguage, user, dispatch]);
 
     return {
         currentLanguage,
