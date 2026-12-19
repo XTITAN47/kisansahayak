@@ -12,11 +12,19 @@ const escapeRegex = require('../utils/escapeRegex');
 // Gemini model (override with GEMINI_MODEL in .env if Google retires this one)
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
-// Initialize OpenAI client with Gemini API
-const client = new OpenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-});
+// Gemini via its OpenAI-compatible endpoint. Created on first use so the API
+// still boots (and every non-AI route works) when GEMINI_API_KEY is not set.
+let client = null;
+const getClient = () => {
+    if (!process.env.GEMINI_API_KEY) return null;
+    if (!client) {
+        client = new OpenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+            baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+        });
+    }
+    return client;
+};
 
 // Product name translation map (English to Hindi)
 const productNameTranslations = {
@@ -417,6 +425,14 @@ const handleAssistantQuery = async (req, res) => {
             });
         }
         
+        const ai = getClient();
+        if (!ai) {
+            return res.status(503).json({
+                success: false,
+                error: 'The AI assistant is not configured on the server yet.'
+            });
+        }
+
         // Initialize conversation with language-specific system prompt
         const messages = [
             { role: 'system', content: getSystemPrompt(userLanguage) },
@@ -433,7 +449,7 @@ const handleAssistantQuery = async (req, res) => {
             iteration++;
             
             // Call Gemini API
-            const response = await client.chat.completions.create({
+            const response = await ai.chat.completions.create({
                 model: GEMINI_MODEL,
                 messages: messages,
                 response_format: { type: "json_object" },

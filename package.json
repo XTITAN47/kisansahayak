@@ -1,5 +1,15 @@
 {
-  "dependencies": {
-    "recharts": "^3.4.1"
+  "name": "kisansahayak",
+  "private": true,
+  "description": "Krishi Sahayak monorepo: api/ (Express) and client/ (React + Vite)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix api ci --omit=dev",
+    "start": "npm --prefix api start",
+    "dev:api": "npm --prefix api run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client ci && npm --prefix client run build"
   }
 }

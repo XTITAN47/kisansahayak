@@ -4,6 +4,7 @@ const FarmerProfile = require("../models/FarmerProfileModel");
 const Product = require("../models/ProductModel");
 const Sale = require("../models/SaleModel");
 const escapeRegex = require("../utils/escapeRegex");
+const { toUserPayload } = require("./authController");
 
 // @desc    Get all farmers
 // @route   GET /api/users/farmers
@@ -19,7 +20,6 @@ exports.getAllFarmers = async (req, res) => {
     if (search) {
       userFilter.$or = [
         { name: { $regex: escapeRegex(search), $options: 'i' } },
-        { email: { $regex: escapeRegex(search), $options: 'i' } },
         { 'address.city': { $regex: escapeRegex(search), $options: 'i' } },
         { 'address.state': { $regex: escapeRegex(search), $options: 'i' } }
       ];
@@ -34,7 +34,7 @@ exports.getAllFarmers = async (req, res) => {
     }
 
     const farmers = await User.find(userFilter)
-      .select("-password")
+      .select("name avatar address.city address.state createdAt")
       .sort(sortObject);
 
     // Get farmer profiles for each farmer
@@ -101,7 +101,7 @@ exports.getFarmerProfile = async (req, res) => {
     const farmer = await User.findOne({
       _id: req.params.id,
       role: "farmer",
-    }).select("-password");
+    }).select("name avatar address.city address.state createdAt");
 
     if (!farmer) {
       return res
@@ -194,6 +194,10 @@ exports.updateFarmerProfile = async (req, res) => {
       data: farmerProfile,
     });
   } catch (error) {
+    if (error.name === "ValidationError") {
+      const message = Object.values(error.errors).map((e) => e.message).join(", ");
+      return res.status(400).json({ success: false, message });
+    }
     console.error("Error updating farmer profile:", error);
     res
       .status(500)
@@ -208,31 +212,40 @@ exports.updateUserProfile = async (req, res) => {
   try {
     const { name, address } = req.body;
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select("+password +googleId");
 
-    if (user) {
-      user.name = name || user.name;
-      // Phone number is not updatable
-      user.address = address || user.address;
-
-      const updatedUser = await user.save();
-
-      res.json({
-        success: true,
-        data: {
-          _id: updatedUser._id,
-          name: updatedUser.name,
-          email: updatedUser.email,
-          role: updatedUser.role,
-          phone: updatedUser.phone,
-          address: updatedUser.address,
-          preferredLanguage: updatedUser.preferredLanguage,
-        },
-      });
-    } else {
-      res.status(404).json({ success: false, message: "User not found" });
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
     }
+
+    if (typeof name === "string" && name.trim()) user.name = name.trim();
+    if (address && typeof address === "object") {
+      user.address = { ...(user.address?.toObject?.() || {}), ...address };
+    }
+
+    if (req.body.phone !== undefined) {
+      const phone = String(req.body.phone).replace(/[\s()-]/g, "");
+      if (!/^\+?\d{10,15}$/.test(phone)) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid phone number (10–15 digits)",
+        });
+      }
+      if (phone !== user.phone && (await User.exists({ phone, _id: { $ne: user._id } }))) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Phone number is already in use" });
+      }
+      user.phone = phone;
+    }
+
+    const updatedUser = await user.save();
+    res.json({ success: true, data: toUserPayload(updatedUser) });
   } catch (error) {
+    if (error.name === "ValidationError") {
+      const message = Object.values(error.errors)[0]?.message || "Invalid data";
+      return res.status(400).json({ success: false, message });
+    }
     console.error(error);
     res
       .status(500)
