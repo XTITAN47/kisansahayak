@@ -128,6 +128,12 @@ if (require.main === module) {
     })
     .catch((error) => {
       console.error(`Could not connect to MongoDB: ${error.message}`);
+      if (isProduction && /localhost|127\.0\.0\.1/.test(process.env.MONGO_URI)) {
+        console.error(
+          "MONGO_URI points at a local database, which a cloud server cannot reach. " +
+            "Set it to a MongoDB Atlas connection string (mongodb+srv://...)."
+        );
+      }
       process.exit(1);
     });
 }
