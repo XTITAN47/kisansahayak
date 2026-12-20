@@ -1,266 +1,258 @@
 # Krishi Sahayak 🌾
 
-**Krishi Sahayak** (Agricultural Assistant) is a comprehensive farmer-centric platform that empowers farmers with AI-powered assistance, modern product management tools, and complete farming operation support. Built with cutting-edge technology and multilingual capabilities, it provides farmers with everything they need to succeed in modern agriculture.
+A full-stack marketplace where farmers sell produce directly to buyers. Farmers also get tools to manage stock and track revenue, and an AI assistant that answers farming questions in their own language.
+
+**[▶ Live demo](https://kisansahayak-olive.vercel.app)** · [API health check](https://kisansahayak-j4ye.onrender.com/api/health)
+
+> The API runs on Render's free tier, which sleeps when idle. The first request after a quiet period can take 30 to 50 seconds; after that it responds normally.
+
+![React](https://img.shields.io/badge/React_18-20232A?logo=react&logoColor=61DAFB)
+![Redux](https://img.shields.io/badge/Redux_Toolkit-764ABC?logo=redux&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-0F172A?logo=tailwindcss&logoColor=38BDF8)
+![Node](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express_5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
+![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=black)
+
+![Home page](docs/screenshots/home.png)
 
 ---
 
-## 🎯 Vision
+## Contents
 
-Empowering every farmer with intelligent technology, fostering agricultural growth through AI assistance, smart farming tools, and comprehensive operational support - making modern farming accessible to all.
-
----
-
-## 🚀 Core Features
-
-### 🌱 **Farmer-Centric Platform**
-
-- **Multi-role System** — Farmers and Admins with specialized dashboards
-- **Product Management** — Complete CRUD operations with image upload, categorization, and inventory tracking
-- **Advanced Search & Filtering** — Search by category, location, farmer, price range, and organic options
-- **Order Management** — Full order lifecycle from placement to delivery/pickup completion
-
-### 🤖 **AI-Powered Intelligence**
-
-- **Multilingual AI Assistant** — Google Gemini-powered farming advice in 11+ Indian languages
-- **Smart Inventory Management** — AI-driven stock tracking and automated inventory updates
-- **Voice Integration** — Complete speech-to-text and text-to-speech in multiple languages
-- **Intelligent Query Processing** — Natural language understanding for farming queries and commands
-- **Contextual Responses** — AI provides tailored advice based on farmer's location and crops
-
-### 🗣️ **Advanced Communication**
-
-- **Real-time Messaging** — Direct farmer communication with message history
-- **Voice Features** — Voice input/output with customizable settings and language-specific synthesis
-- **Multilingual Support** — 11+ Indian languages with automatic translation
-- **Notification System** — Real-time updates for orders, messages, and system events
-
-### 🚚 **Flexible Fulfillment**
-
-- **Dual Delivery Options** — Pickup and delivery with configurable schedules and pricing
-- **Business Hours Management** — Farmers can set custom pickup hours or use standard business hours
-- **GPS Location Services** — Precise location detection for accurate deliveries and farmer discovery
-- **Smart Scheduling** — Time-slot based pickup system with availability validation
-- **Delivery Zones** — Geographic area management for delivery services
-
-### 🔐 **Security**
-
-- **Google Sign-In (OAuth 2.0 / OpenID Connect)** — "Continue with Google" as the main sign-in; email/phone + password kept as a fallback
-- **Signed session tokens** — after sign-in the API issues its own JWT; role-based access for farmers, buyers and admins
-- **Password Encryption** — bcrypt hashing; Google-only accounts can add a password later from their profile
-- **Hardened API** — Helmet headers, CORS allow-list, rate limiting on auth routes, no private contact details on public endpoints
-
-### 🌍 **Location Intelligence**
-
-- **GPS Integration** — Automatic location detection with high accuracy
-- **Address Geocoding** — Convert coordinates to human-readable addresses
-- **Regional Optimization** — Optimized for Indian locations and addressing systems
-- **Delivery Zone Management** — Smart delivery area calculations and farmer proximity
-
-### 📱 **User Experience**
-
-- **Responsive Design** — Mobile-first approach with Tailwind CSS for all screen sizes
-- **Progressive Features** — Voice controls, offline capabilities, and accessibility features
-- **Real-time Updates** — Live notifications, order status updates, and inventory changes
-- **Intuitive Navigation** — Role-based interfaces optimized for different user types
+- [Try it](#try-it)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Engineering highlights](#engineering-highlights)
+- [API overview](#api-overview)
+- [Project structure](#project-structure)
+- [Run it locally](#run-it-locally)
+- [Deployment](#deployment)
+- [Limitations and next steps](#limitations-and-next-steps)
 
 ---
 
-## 🛠️ Technology Stack
+## Try it
 
-### **Frontend**
-
-- **React 18** with hooks, Redux Toolkit for state management
-- **Vite** for fast development and optimized builds
-- **Tailwind CSS** for responsive and modern styling
-- **React Router** for navigation and protected routes
-- **i18next** for internationalization across 13+ languages
-- **Web Speech API** for voice recognition and synthesis
-
-### **Backend**
-
-- **Node.js** with Express.js framework
-- **MongoDB** with Mongoose ODM for data modeling
-- **JWT** for authentication and session management
-- **Cloudinary** for image storage and optimization
-
-### **AI & Voice Technologies**
-
-- **Google Gemini AI** for intelligent farming assistance and natural language processing
-- **Text-to-Speech & Speech-to-Text** with multi-language support
-- **Smart Response Generation** for contextual AI conversations
-
-### **Infrastructure & Deployment**
-
-- **Vercel** for seamless deployment and hosting
-- **RESTful API** architecture with comprehensive error handling
-- **Environment-based Configuration** for secure production deployments
+1. Open the [live demo](https://kisansahayak-olive.vercel.app) and **register as a Farmer**.
+2. Add a product, then mark part of it as sold. The dashboard and Revenue page update straight away.
+3. In a private window, **register as a Buyer**, open the Marketplace and buy that product. The farmer's stock goes down and the sale appears in their revenue.
+4. Change the language from the navbar (13 Indian languages) or switch to dark mode.
 
 ---
 
-## 🌐 Supported Languages
+## Features
 
-Krishi Sahayak supports **13+ Indian languages** with full localization:
+### Farmers
+- **Product listings:** 13 categories, units (kg, dozen, litre and others), price, an organic tag and stock quantity.
+- **Stock management:** filters for in-stock, low-stock and sold-out products, and a low-stock alert on the dashboard.
+- **Sales and revenue:** record offline sales; see revenue over 7 days, 30 days or 12 months, top products and revenue by category.
+- **AI assistant:** farming advice from Google Gemini. It can also read and update the farmer's own stock, for example "set tomato stock to 40 kg", by text or by voice.
+- **Farm profile:** farm details, plus location detection that turns GPS coordinates into an address.
 
-- **English** (en) - Primary language
-- **Hindi** (hi) - हिंदी
-- **Bengali** (bn) - বাংলা
-- **Telugu** (te) - తెలుగు
-- **Marathi** (mr) - मराठी
-- **Tamil** (ta) - தமிழ்
-- **Gujarati** (gu) - ગુજરાતી
-- **Kannada** (kn) - ಕನ್ನಡ
-- **Malayalam** (ml) - മലയാളം
-- **Punjabi** (pa) - ਪੰਜਾਬੀ
-- **Odia** (or) - ଓଡ଼ିଆ
-- **Assamese** (as) - অসমীয়া
-- **Urdu** (ur) - اردو
+### Buyers
+- **Marketplace:** search by product, farmer or city; filter by category and organic; sort by newest, price or name.
+- **Buying:** choose a quantity and buy in one step. Stock is checked and reserved atomically (see [highlights](#engineering-highlights)).
+- **My Purchases:** a history of past orders with totals.
+
+### Admins
+- A platform overview (counts of farmers, buyers, products and admins) and user management, with filtering by role.
+
+### Everyone
+- **Sign-in:** Google Sign-In (OAuth 2.0 / OpenID Connect) or email/phone with a password.
+- **13 languages:** English, Hindi, Bengali, Telugu, Marathi, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese and Urdu.
+- **Mobile-first design:** a bottom tab bar on phones, bottom-sheet dialogs, and a dark mode that follows the system setting.
 
 ---
 
-## �️ Project Structure
+## Screenshots
 
-```
-Kisaan/
-├── api/                           # Backend API Server
-│   ├── controllers/              # Business logic and API handlers
-│   ├── models/                   # Database schemas and models
-│   ├── routes/                   # API route definitions
-│   ├── utils/                    # Helper functions and middleware
-│   └── index.js                  # Server entry point
-├── client/                       # Frontend React Application
-│   ├── src/
-│   │   ├── components/           # Reusable UI components
-│   │   ├── pages/               # Application pages and views
-│   │   ├── redux/               # State management (Redux Toolkit)
-│   │   ├── hooks/               # Custom React hooks
-│   │   ├── utils/               # Helper utilities and services
-│   │   └── i18n/                # Internationalization files
-│   └── package.json
-├── docs/                         # Documentation and setup guides
-└── README.md                     # Project overview and introduction
+| Marketplace | Farmer dashboard |
+|---|---|
+| ![Marketplace](docs/screenshots/marketplace.png) | ![Farmer dashboard](docs/screenshots/farmer-dashboard.png) |
+
+| AI assistant |
+|---|
+| ![AI assistant](docs/screenshots/ai-assistant.png) |
+
+**On a phone** (home page in dark mode, marketplace, a farmer's products):
+
+<p>
+  <img src="docs/screenshots/mobile-home.png" width="260" alt="Home page on mobile, dark mode" />
+  <img src="docs/screenshots/mobile-marketplace.png" width="260" alt="Marketplace on mobile" />
+  <img src="docs/screenshots/mobile-products.png" width="260" alt="Farmer products on mobile" />
+</p>
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite 6, Redux Toolkit, React Router 7, Tailwind CSS, Recharts, i18next |
+| Backend | Node.js, Express 5, Mongoose 8 |
+| Database | MongoDB Atlas |
+| Auth | Google Identity Services and `google-auth-library`; JWT; bcrypt |
+| AI and voice | Google Gemini through its OpenAI-compatible API, with tool calling; Web Speech API |
+| Security | Helmet, CORS allow-list, `express-rate-limit` |
+| Hosting | Vercel (frontend), Render (API) |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser<br/>React SPA on Vercel] -- "REST + JWT" --> A[Express API<br/>on Render]
+    U -- "Google Sign-In<br/>(ID token)" --> G[Google Identity]
+    A -- "verify ID token" --> G
+    A -- Mongoose --> D[(MongoDB Atlas)]
+    A -- "chat + tool calls" --> AI[Gemini API]
+    A -- "images" --> C[Cloudinary]
 ```
 
+- The React app is a static build served by Vercel. It calls the API at the URL set in `VITE_API_URL`.
+- The API has no session state. Every protected route reads a JWT from the `Authorization` header, then checks the user's role (`farmer`, `buyer` or `admin`).
+
 ---
 
-## 🚀 Getting Started
+## Engineering highlights
 
-### Prerequisites
+These are the parts most worth discussing:
 
-- Node.js (v16+)
-- MongoDB (local or Atlas)
-- Git (optional)
+1. **Purchases can't oversell.** A purchase runs a single `findOneAndUpdate` with the condition `quantityAvailable >= qty` and `$inc: -qty`. Two buyers who order the last items at the same moment can't both succeed. If writing the sale record fails, the stock is put back. See [purchaseController.js](api/controllers/purchaseController.js).
+2. **Google sign-in alongside passwords.** The browser gets an ID token from Google. The API verifies it with `google-auth-library` (checking the signature, audience and expiry) and then issues its own JWT. First-time Google users pick a role before an account is created. A Google user can add a password later, and a password user who signs in with the same Google email is linked to their existing account.
+3. **An AI assistant that can act, not just answer.** Gemini receives two tools, `getStock` and `updateStock`, and calls them on the farmer's behalf. The tools only touch the signed-in farmer's own products. See [aiAssistantController.js](api/controllers/aiAssistantController.js).
+4. **Security basics covered.** Helmet headers; a CORS allow-list that accepts Vercel preview URLs through a safe wildcard; rate limits on the auth routes; bcrypt password hashing; regex-escaped search input; and public farmer profiles that never expose phone numbers or email addresses.
+5. **Built for production.** The API fails fast when required config is missing, exposes `/api/health`, and caches its MongoDB connection. The frontend lazy-loads routes and splits vendor code into separate chunks. It also pings the API when the page loads, so the free server is already waking up before the user's first action.
+6. **Responsive by design, not as an afterthought.** Tables become cards on small screens, dialogs become bottom sheets on phones, touch targets are at least 44 px, and the layout respects the safe areas around notches. Every page was screenshot-tested at phone, tablet and desktop widths in light and dark mode.
 
-### Quick Setup
+---
+
+## API overview
+
+All routes are prefixed with `/api`. 🔒 means the route needs a JWT.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/google`, 🔒 `GET /auth/me`, 🔒 `PUT /auth/password` |
+| Products | `GET /products` (search, category and farmer filters), `GET /products/:id`, 🔒 farmer: `POST /products`, `PUT /products/:id`, `DELETE /products/:id`, `GET /products/farmer/me` |
+| Purchases | 🔒 buyer: `POST /purchases`, `GET /purchases/me` |
+| Sales | 🔒 farmer: `POST /sales/record`, `GET /sales`, `GET /sales/stats` |
+| Users | `GET /users/farmers`, `GET /users/farmers/:id`, 🔒 `PUT /users/profile`, `PUT /users/farmers/profile`, `PUT /users/language`; 🔒 admin: `GET /users`, `DELETE /users/:id` |
+| AI assistant | 🔒 `POST /assistant`, `GET /assistant/stock` |
+| Location | `POST /location/reverse-geocode` |
+| Health | `GET /health` |
+
+---
+
+## Project structure
+
+```
+kisansahayak/
+├── api/                    Express REST API
+│   ├── controllers/        Route handlers (auth, products, sales, purchases, AI)
+│   ├── models/             Mongoose schemas: User, FarmerProfile, Product, Sale
+│   ├── routes/             Express routers
+│   ├── utils/              Auth and role guards, AI stock tools, Cloudinary, helpers
+│   ├── db/                 Cached MongoDB connection
+│   ├── scripts/            makeAdmin.js
+│   └── index.js            App setup: security, CORS, routes, health check
+├── client/                 React + Vite frontend
+│   └── src/
+│       ├── pages/          Public pages plus farmer/, buyer/ and admin/ areas
+│       ├── components/     Layout, navigation, forms and shared UI
+│       ├── redux/          Auth state (Redux Toolkit)
+│       ├── hooks/          Voice input and other hooks
+│       ├── i18n/           Translations for 13 languages
+│       └── utils/          Axios instance, formatting, text-to-speech
+├── docs/screenshots/       Images used in this README
+├── render.yaml             Render blueprint for the API
+└── package.json            Root scripts for running the API and client
+```
+
+---
+
+## Run it locally
+
+**Requirements:** Node.js 20 or later, and MongoDB (local or Atlas).
 
 ```bash
-# API
-cd api
-cp .env.example .env        # fill in MONGO_URI, JWT_SECRET, GOOGLE_CLIENT_ID, GEMINI_API_KEY
-npm install
-npm run dev                 # http://localhost:5000
+git clone https://github.com/XTITAN47/kisansahayak.git
+cd kisansahayak
 
-# Client (second terminal)
-cd client
-cp .env.example .env        # set VITE_GOOGLE_CLIENT_ID
+# 1. API (http://localhost:5000)
+cd api
+cp .env.example .env     # set MONGO_URI and JWT_SECRET; the other keys are optional
 npm install
-npm run dev                 # http://localhost:5173
+npm run dev
+
+# 2. Client (http://localhost:5173), in a second terminal
+cd client
+cp .env.example .env     # VITE_API_URL can stay empty in development
+npm install
+npm run dev
 ```
 
-Make an account an admin with `npm run make-admin -- you@example.com` (inside `api/`).
+To make an account an admin, run `npm run make-admin -- you@example.com` inside `api/`.
 
-### Google Sign-In setup
+<details>
+<summary><b>Environment variables</b></summary>
 
-1. Open [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials).
-2. Configure the OAuth consent screen (External, app name, support email).
-3. **Create credentials → OAuth client ID → Web application.**
-4. Under **Authorized JavaScript origins** add `http://localhost:5173` and your production URL
-   (for example `https://your-app.vercel.app`). No redirect URI is needed.
-5. Put the client ID in **both** `api/.env` (`GOOGLE_CLIENT_ID`) and `client/.env` (`VITE_GOOGLE_CLIENT_ID`).
+**API (`api/.env`)**
 
-If no client ID is set, the Google button is hidden and email/password sign-in still works.
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGO_URI` | yes | MongoDB connection string |
+| `JWT_SECRET` | yes | Secret used to sign session tokens |
+| `JWT_EXPIRE` | no | How long a session lasts, e.g. `30d` |
+| `CLIENT_URLS` | no | Extra allowed frontend origins, comma separated; `*` is allowed for one part of the hostname |
+| `GOOGLE_CLIENT_ID` | no | Turns on Google Sign-In |
+| `GEMINI_API_KEY` | no | Turns on the AI assistant |
+| `CLOUDINARY_*` | no | Image uploads |
 
-### Deploying (API on Render, client on Vercel)
+**Client (`client/.env`)**
 
-**API → Render.** Easiest: Dashboard → **New → Blueprint** and pick this repo; `render.yaml` sets everything up.
-For an existing Web Service use **Root Directory** `api`, **Build** `npm ci --omit=dev`, **Start** `npm start`,
-**Health check** `/api/health`. (Running from the repo root also works: the root `package.json` installs and
-starts the API.)
-
-| Variable | Value |
+| Variable | Purpose |
 |---|---|
-| `NODE_ENV` | `production` |
-| `MONGO_URI` | MongoDB **Atlas** connection string; in Atlas → Network Access allow `0.0.0.0/0` |
-| `JWT_SECRET` | long random string |
-| `JWT_EXPIRE` | e.g. `30d` |
-| `CLIENT_URLS` | your Vercel URL(s), comma separated; `*` allowed for previews, e.g. `https://kisansahayak.vercel.app,https://kisansahayak-*.vercel.app` |
-| `GOOGLE_CLIENT_ID` | optional, enables Google sign-in |
-| `GEMINI_API_KEY` | optional, enables the AI assistant |
+| `VITE_API_URL` | API base URL. Leave empty in development to use `localhost:5000`. Production uses `client/.env.production`. |
+| `VITE_GOOGLE_CLIENT_ID` | The same Google client ID as the API. Leave it empty to hide the Google button. |
 
-Check it at `https://<your-service>.onrender.com/api/health`.
+</details>
 
-**Client → Vercel.** Import the repo, set **Root Directory** to `client` (framework: Vite). Deploying from the repo
-root also works thanks to the root `vercel.json`.
+<details>
+<summary><b>Setting up Google Sign-In</b></summary>
 
-| Variable | Value |
-|---|---|
-| `VITE_API_URL` | your Render URL, e.g. `https://kisansahayak-api.onrender.com` (no trailing slash) |
-| `VITE_GOOGLE_CLIENT_ID` | same client ID as the API (optional) |
+1. In [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type **Web application**.
+2. Under **Authorized JavaScript origins**, add `http://localhost:5173` and your production URL. No redirect URI is needed.
+3. Put the client ID in `GOOGLE_CLIENT_ID` (API) and in `VITE_GOOGLE_CLIENT_ID` (client).
 
-Redeploy the client after changing these: Vite bakes them in at build time.
-Free Render instances sleep when idle; the first request after a nap can take up to a minute.
-
----|---|
-| `NODE_ENV` | `production` |
-| `MONGO_URI` | MongoDB Atlas connection string (allow `0.0.0.0/0` in Atlas network access) |
-| `JWT_SECRET` | long random string |
-| `JWT_EXPIRE` | e.g. `30d` |
-| `GOOGLE_CLIENT_ID` | from the step above |
-| `CLIENT_URLS` | comma-separated client origins, e.g. `https://your-app.vercel.app` |
-| `GEMINI_API_KEY` | for the AI assistant |
-| `CLOUDINARY_*` | only if you use image uploads |
-
-Check it at `https://<api-domain>/api/health`.
-
-**Client (`client/` as the root directory, framework preset Vite)**
-
-| Variable | Value |
-|---|---|
-| `VITE_GOOGLE_CLIENT_ID` | same client ID |
-| `VITE_API_URL` | leave empty: `client/vercel.json` proxies `/api/*` to the API project |
-
-Update the `destination` in `client/vercel.json` if your API project has a different domain.
+</details>
 
 ---
 
-## 🎯 Key Use Cases
+## Deployment
 
-### For Farmers
+| Part | Platform | Settings |
+|---|---|---|
+| API | Render Web Service | Root directory `api`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health`. You can also use **New → Blueprint**, which reads `render.yaml`. |
+| Database | MongoDB Atlas | Free M0 cluster; Network Access set to allow `0.0.0.0/0` (or Render's outbound IPs) |
+| Client | Vercel | Root directory `client`, framework preset Vite. The API URL comes from `client/.env.production`. |
 
-- **Product Management** - List products with detailed descriptions, pricing, and fulfillment options
-- **Order Processing** - Manage incoming orders with flexible delivery/pickup scheduling
-- **AI-Powered Assistance** - Get farming advice, manage inventory through voice commands
-- **Direct Communication** - Messaging system for better customer service
-
-### For Platform Administrators
-
-- **User Management** - Oversee user activities and manage platform operations
-- **Content Moderation** - Manage products, categories, and platform quality
-- **Analytics & Insights** - Monitor platform performance and user engagement
-- **System Configuration** - Manage notifications, categories, and platform settings
+Render environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET` and `JWT_EXPIRE`, plus `GOOGLE_CLIENT_ID` and `GEMINI_API_KEY` if you use them. The live Vercel domain and its preview URLs are allowed by default; add any other domain to `CLIENT_URLS`.
 
 ---
 
-## 🤝 Contributing
+## Limitations and next steps
 
-We welcome contributions to improve the Krishi Sahayak platform! Whether it's bug fixes, feature enhancements, or documentation improvements, your contributions are valuable.
-
-### How to Contribute
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+- **No online payments.** A purchase records the order and reduces stock; adding Razorpay or Stripe is the natural next step.
+- **No delivery tracking.** Orders have no shipping or status workflow yet.
+- **Voice input needs Chrome or Edge**, because it relies on the browser's Web Speech API.
+- **No automated tests.** Testing has been manual so far, through API scripts and screenshot checks across screen sizes. The next step is Jest and Supertest for the API and Playwright for the main user flows.
 
 ---
 
+**Author:** Vimarsh Thakur · [GitHub @XTITAN47](https://github.com/XTITAN47)
