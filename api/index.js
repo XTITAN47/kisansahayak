@@ -34,10 +34,11 @@ const isProduction = process.env.NODE_ENV === "production";
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
-// Allowed browser origins: CLIENT_URLS (comma separated) + localhost in dev.
-// An entry may use "*" for one label, e.g. https://kisansahayak-*.vercel.app
-// to also allow Vercel preview deployments.
-const originEntries = (process.env.CLIENT_URLS || "")
+// Allowed browser origins: the live site, CLIENT_URLS (comma separated) and
+// localhost in dev. An entry may use "*" for one label, e.g.
+// https://kisansahayak-*.vercel.app to also allow Vercel preview deployments.
+const LIVE_CLIENT_URLS = "https://kisansahayak-olive.vercel.app,https://kisansahayak-*.vercel.app";
+const originEntries = `${LIVE_CLIENT_URLS},${process.env.CLIENT_URLS || ""}`
   .split(",")
   .map((url) => url.trim().replace(/\/$/, ""))
   .filter(Boolean);

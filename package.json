@@ -2,6 +2,8 @@
   "name": "kisansahayak",
   "private": true,
   "description": "Krishi Sahayak monorepo: api/ (Express) and client/ (React + Vite)",
+  "homepage": "https://kisansahayak-olive.vercel.app",
+  "repository": "github:XTITAN47/kisansahayak",
   "engines": {
     "node": ">=20"
   },
